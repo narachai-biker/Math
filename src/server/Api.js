@@ -1,0 +1,97 @@
+/**
+ * จุดเข้าเว็บแอป
+ * - doGet: ส่งหน้า Index (ฝังใน Google Sites ได้)
+ * - api(action, payload): ทางเดียวที่หน้าเว็บเรียกผ่าน google.script.run ตรวจสิทธิ์ที่ฝั่งเซิร์ฟเวอร์ทุกครั้ง
+ */
+var PAGES = ['home', 'docs', 'trainings', 'achievement', 'my', 'admin'];
+var AUTH_ERROR = 'กรุณาเข้าสู่ระบบด้วยบัญชี @smschool.ac.th ที่ได้รับสิทธิ์';
+
+function doGet(e) {
+  var page = e && e.parameter && e.parameter.page;
+  if (PAGES.indexOf(page) < 0) page = 'home';
+  var tpl = HtmlService.createTemplateFromFile('Index');
+  tpl.page = page;
+  recordHit('page', page);
+  return tpl.evaluate()
+    .setTitle('กลุ่มสาระการเรียนรู้คณิตศาสตร์')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function apiBootstrap(user) {
+  var url = getSetting('WEB_APP_URL');
+  if (!url) { try { url = ScriptApp.getService().getUrl(); } catch (e) { url = ''; } }
+  return {
+    user: user,
+    settings: {
+      bannerUrl: getSetting('BANNER_URL'),
+      webAppUrl: url,
+      calendarId: getSetting('CALENDAR_ID'),
+      currentYear: Number(getSetting('CURRENT_ACADEMIC_YEAR')) || academicYearOf(new Date()),
+    },
+    categories: dbList('DOC_CATEGORIES').sort(function (a, b) { return Number(a.order) - Number(b.order); })
+      .map(function (c) { return String(c.name); }),
+  };
+}
+
+function apiMyItems(user) {
+  var docs = decorateDocs_(user, dbList('DOCS').filter(function (d) { return normEmail_(d.owner) === user.email; }));
+  var trainings = apiListTrainings(user, {}).items.filter(function (t) {
+    return t.participants.some(function (p) { return p.email === user.email; });
+  });
+  return { docs: searchDocuments(docs, {}), trainings: trainings };
+}
+
+function apiOpenFile(user, p) {
+  var url = null;
+  if (p.kind === 'cert') {
+    var pp = dbList('TRAINING_PEOPLE').filter(function (x) {
+      return String(x.trainingId) === String(p.id) && normEmail_(x.email) === normEmail_(p.email);
+    })[0];
+    if (pp && canView(user, pp)) url = pp.url;
+  } else {
+    var d = dbList('DOCS').filter(function (x) { return String(x.id) === String(p.id); })[0];
+    if (d && canView(user, d)) url = d.url;
+  }
+  if (!url) throw new Error(AUTH_ERROR);
+  recordHit('file', p.kind === 'cert' ? 'cert:' + p.id : String(p.id));
+  return { url: url };
+}
+
+var ROUTES = {
+  'bootstrap': { auth: 'public', fn: function (u) { return apiBootstrap(u); } },
+  'docs.list': { auth: 'public', fn: function (u, p) { return apiListDocuments(u, p); } },
+  'docs.save': { auth: 'teacher', fn: function (u, p) { return apiSaveDocument(u, p); } },
+  'docs.delete': { auth: 'teacher', fn: function (u, p) { return apiDeleteDocument(u, p); } },
+  'trainings.list': { auth: 'public', fn: function (u, p) { return apiListTrainings(u, p); } },
+  'trainings.create': { auth: 'teacher', fn: function (u, p) { return apiCreateTraining(u, p); } },
+  'trainings.join': { auth: 'teacher', fn: function (u, p) { return apiJoinTraining(u, p); } },
+  'achievement.get': { auth: 'public', fn: function (u, p) { return apiAchievement(u, p); } },
+  'achievement.check': { auth: 'admin', fn: function () { return validateGradeRows(dbList('GRADES')); } },
+  'my.items': { auth: 'teacher', fn: function (u) { return apiMyItems(u); } },
+  'file.open': { auth: 'public', fn: function (u, p) { return apiOpenFile(u, p); } },
+};
+
+function allowed_(user, auth) {
+  if (auth === 'admin') return user.isAdmin;
+  if (auth === 'teacher') return user.isTeacher;
+  return true;
+}
+
+/** google.script.run ส่ง Date กลับไม่ได้: แปลงผลลัพธ์เป็น JSON ล้วน */
+function plain_(v) {
+  return v === undefined ? null : JSON.parse(JSON.stringify(v));
+}
+
+function api(action, payload) {
+  try {
+    var route = ROUTES[action];
+    if (!route) return { ok: false, error: 'ไม่พบคำสั่ง' };
+    var user = currentUser();
+    if (!allowed_(user, route.auth)) return { ok: false, error: AUTH_ERROR };
+    return { ok: true, data: plain_(route.fn(user, payload || {})) };
+  } catch (e) {
+    console.error(action + ': ' + (e && e.stack || e));
+    return { ok: false, error: String(e && e.message || e) };
+  }
+}
