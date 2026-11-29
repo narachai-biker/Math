@@ -40,3 +40,17 @@ function canEdit(user, item, ownerField) {
 function filterVisible(user, items) {
   return items.filter(function (it) { return canView(user, it); });
 }
+
+function hasDuty_(user, duty) {
+  return (user.duty || []).indexOf(duty) >= 0;
+}
+
+/** หัวหน้ากลุ่มสาระ (หรือแอดมิน) */
+function isHead(user) {
+  return !!user.isAdmin || (user.isTeacher && hasDuty_(user, CONFIG.DUTY.HEAD));
+}
+
+/** เลขากลุ่มสาระ (หรือแอดมิน) */
+function isSecretary(user) {
+  return !!user.isAdmin || (user.isTeacher && hasDuty_(user, CONFIG.DUTY.SECRETARY));
+}

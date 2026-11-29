@@ -3,7 +3,7 @@
  * setup() เรียกซ้ำได้ ไม่สร้างของซ้ำ
  */
 var NON_TEXT_FIELDS = ['createdAt', 'startDate', 'endDate', 'at', 'date', 'seq', 'hours', 'count', 'order',
-  'year', 'term', 'room', 'updatedAt', 'pinned', 'pinnedUntil', 'date'].concat(CONFIG.GRADE_KEYS);
+  'year', 'term', 'room', 'updatedAt', 'pinned', 'pinnedUntil', 'beYear', 'no', 'fiscalYear', 'budget', 'summaryAt'].concat(CONFIG.GRADE_KEYS);
 
 function ensureTab_(ss, table) {
   var headers = table.fields.map(function (f) { return f[1]; });
@@ -30,6 +30,14 @@ function roleDropdown_(ss) {
     .setHelpText('เลือก ครู หรือ แอดมิน')
     .build();
   sheet.getRange(2, col, Math.max(sheet.getMaxRows() - 1, 1), 1).setDataValidation(rule);
+  // หน้าที่พิเศษ: ดรอปดาวน์ (พิมพ์หลายค่าคั่นด้วยจุลภาคได้ จึงอนุญาตค่าอื่นแบบเตือน)
+  var dcol = t.fields.map(function (f) { return f[0]; }).indexOf('duty') + 1;
+  var drule = SpreadsheetApp.newDataValidation()
+    .requireValueInList([CONFIG.DUTY.HEAD, CONFIG.DUTY.SECRETARY], true)
+    .setAllowInvalid(true)
+    .setHelpText('หัวหน้ากลุ่มสาระ หรือ เลขากลุ่มสาระ')
+    .build();
+  sheet.getRange(2, dcol, Math.max(sheet.getMaxRows() - 1, 1), 1).setDataValidation(drule);
 }
 
 /** ล้างแคชทุกตาราง: หน้าเว็บเห็นข้อมูลล่าสุดทันที */
@@ -87,6 +95,8 @@ var MENU_ITEMS = [
   ['อัปเดตหน้าเว็บทันที (หลังแก้ข้อมูลในชีต)', 'menuRefreshWeb'],
   ['นำเข้าเอกสารจากโฟลเดอร์…', 'menuImportDocs'],
   ['นำเข้าโฟลเดอร์เกียรติบัตรเดิม…', 'menuImportTrainings'],
+  ['นำเข้ารายงานการประชุมเดิม…', 'menuImportMeetings'],
+  ['ใส่แผนปฏิบัติการ 2570 ตั้งต้น', 'menuSeedPlan2570'],
 ];
 
 function onOpen() {
@@ -128,5 +138,20 @@ function menuImportTrainings() {
   runMenu_('นำเข้าโฟลเดอร์เกียรติบัตร', function () {
     var r = importTrainingFolders(ask_('นำเข้าโฟลเดอร์เกียรติบัตร', 'วางลิงก์โฟลเดอร์ "เกียรติบัตรหมวดคณิต"'));
     return 'เพิ่ม ' + r.added + ' รายการ' + (r.skipped.length ? '\nอ่านชื่อไม่ได้: ' + r.skipped.join(', ') : '');
+  });
+}
+
+function menuImportMeetings() {
+  runMenu_('นำเข้ารายงานการประชุม', function () {
+    var r = importMeetingFolder(ask_('นำเข้ารายงานการประชุม', 'วางลิงก์โฟลเดอร์ "รายงานการประชุม/ปี" (ทีละปี)'));
+    return 'เพิ่ม ' + r.added + ' ครั้ง' + (r.skipped.length ? '\nอ่านชื่อไฟล์ไม่ได้: ' + r.skipped.join(', ') : '');
+  });
+}
+
+function menuSeedPlan2570() {
+  runMenu_('แผนปฏิบัติการ 2570', function () {
+    var r = seedPlan2570();
+    return 'เพิ่มโครงการ ' + r.projects + ' กิจกรรม ' + r.activities +
+      (r.unmatched.length ? '\nจับคู่ชื่อไม่ได้ (เก็บเป็นข้อความ): ' + r.unmatched.join(', ') : '');
   });
 }

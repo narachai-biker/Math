@@ -17,6 +17,7 @@ var CONFIG = {
   INITIAL_ADMIN: 'narachai@smschool.ac.th',
   MAX_UPLOAD_BYTES: 20 * 1024 * 1024,
   ROLE: { ADMIN: 'แอดมิน', TEACHER: 'ครู' },
+  DUTY: { HEAD: 'หัวหน้ากลุ่มสาระ', SECRETARY: 'เลขากลุ่มสาระ' },
   VIS: { PUBLIC: 'สาธารณะ', STAFF: 'เฉพาะครู' },
   ROOT_FOLDER_NAME: 'เว็บกลุ่มสาระคณิตศาสตร์',
   GRADE_KEYS: GRADE_FIELDS.map(function (f) { return f[0]; }),
@@ -87,6 +88,24 @@ var CONFIG = {
     LINKS: {
       sheet: 'ลิงก์',
       fields: [['name', 'ชื่อ'], ['icon', 'ไอคอน'], ['url', 'URL'], ['order', 'ลำดับ'], ['visibility', 'การมองเห็น']],
+    },
+    MEETINGS: {
+      sheet: 'ประชุม',
+      fields: [['id', 'id'], ['beYear', 'ปี พ.ศ.'], ['no', 'ครั้งที่'], ['date', 'วันที่'], ['time', 'เวลา'], ['place', 'สถานที่'],
+        ['agendaUrl', 'วาระ'], ['agendaFileId', 'วาระ fileId'], ['minutesPdfUrl', 'รายงาน PDF'], ['minutesPdfFileId', 'รายงาน PDF fileId'],
+        ['minutesDocUrl', 'รายงาน Word'], ['minutesDocFileId', 'รายงาน Word fileId'], ['folderId', 'ID โฟลเดอร์'],
+        ['createdBy', 'ผู้สร้าง'], ['createdAt', 'วันที่บันทึก']],
+    },
+    PLAN_PROJECTS: {
+      sheet: 'แผน_โครงการ',
+      fields: [['id', 'id'], ['fiscalYear', 'ปีงบประมาณ'], ['order', 'ลำดับ'], ['name', 'ชื่อโครงการ']],
+    },
+    PLAN_ACTIVITIES: {
+      sheet: 'แผน_กิจกรรม',
+      fields: [['id', 'id'], ['fiscalYear', 'ปีงบประมาณ'], ['projectId', 'id โครงการ'], ['order', 'ลำดับ'], ['code', 'รหัส'],
+        ['name', 'ชื่อกิจกรรม'], ['strategy', 'กลยุทธ์ สพฐ.'], ['standard', 'มาตรฐาน'], ['budget', 'งบประมาณ'], ['budgetNote', 'หมายเหตุงบ'],
+        ['responsible', 'ผู้รับผิดชอบ'], ['responsibleText', 'ผู้รับผิดชอบ (ชื่อ)'], ['status', 'สถานะ'], ['folderId', 'ID โฟลเดอร์'],
+        ['summaryUrl', 'สรุปกิจกรรม'], ['summaryFileId', 'สรุป fileId'], ['summaryAt', 'วันที่ส่งสรุป']],
     },
     STAFF: {
       sheet: 'บุคลากร',
