@@ -1,0 +1,12 @@
+{
+  "name": "math-dept-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "เว็บกลุ่มสาระการเรียนรู้คณิตศาสตร์ (Google Apps Script)",
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.js",
+    "preview": "node dev/preview.js",
+    "shots": "node dev/shots.js"
+  }
+}
