@@ -23,6 +23,13 @@ var CONFIG = {
   GRADE_LABELS: GRADE_FIELDS.map(function (f) { return f[1]; }),
   DEFAULT_DOC_CATEGORIES: ['หลักสูตรกลุ่มสาระ', 'โครงสร้างรายวิชา', 'แผนการจัดการเรียนรู้', 'ใบงาน/ใบความรู้', 'ข้อสอบเก่า'],
   GRADE_LEVELS: ['ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6'],
+  LISTS: {
+    NEWS_CATEGORIES: ['กิจกรรม', 'โครงการ', 'แข่งขัน', 'ทุน', 'ประกาศ'],
+    EVENT_TYPES: ['สอบ', 'แข่งขัน', 'ส่งงาน', 'กิจกรรม', 'ประชุม', 'วันหยุด', 'อื่นๆ'],
+    WORK_TYPES: ['สื่อการสอน', 'นวัตกรรม', 'วิจัยในชั้นเรียน', 'โครงงาน', 'อื่นๆ'],
+    AWARD_LEVELS: ['โรงเรียน', 'เขตพื้นที่', 'จังหวัด', 'ภาค', 'ประเทศ', 'นานาชาติ'],
+    RECIPIENT_TYPES: ['นักเรียน', 'ครู'],
+  },
   SETTING_KEYS: ['ROOT_FOLDER_ID', 'CALENDAR_ID', 'CURRENT_ACADEMIC_YEAR', 'BANNER_URL', 'WEB_APP_URL'],
   TABLES: {
     SETTINGS: { sheet: 'ตั้งค่า', fields: [['key', 'คีย์'], ['value', 'ค่า']] },
@@ -48,6 +55,18 @@ var CONFIG = {
     STATS: { sheet: 'สถิติ', fields: [['date', 'วันที่'], ['type', 'ประเภท'], ['refId', 'id'], ['count', 'จำนวนครั้ง']] },
     LOG: { sheet: 'ประวัติ', fields: [['at', 'เวลา'], ['email', 'อีเมล'], ['action', 'การกระทำ'], ['table', 'แท็บ'], ['refId', 'id']] },
     GRADES: { sheet: 'ผลสัมฤทธิ์', fields: GRADE_RECORD_FIELDS },
+    NEWS: {
+      sheet: 'ข่าว',
+      fields: [['id', 'id'], ['title', 'หัวข้อ'], ['body', 'เนื้อหา'], ['coverFileId', 'ภาพปก fileId'], ['coverUrl', 'ภาพปก'],
+        ['category', 'หมวด'], ['pinned', 'ปักหมุด'], ['pinnedUntil', 'ปักหมุดถึง'], ['visibility', 'การมองเห็น'],
+        ['author', 'ผู้เขียน'], ['createdAt', 'วันที่'], ['updatedAt', 'วันที่แก้ไข']],
+    },
+    EVENTS: {
+      sheet: 'ปฏิทิน',
+      fields: [['id', 'id'], ['title', 'ชื่อกิจกรรม'], ['type', 'ประเภท'], ['startDate', 'วันเริ่ม'], ['endDate', 'วันสิ้นสุด'],
+        ['time', 'เวลา'], ['place', 'สถานที่'], ['detail', 'รายละเอียด'], ['visibility', 'การมองเห็น'],
+        ['createdBy', 'ผู้สร้าง'], ['createdAt', 'วันที่บันทึก']],
+    },
     STAFF: {
       sheet: 'บุคลากร',
       fields: [['email', 'อีเมล'], ['name', 'ชื่อ'], ['photoFileId', 'รูป fileId'], ['photoUrl', 'รูป'], ['position', 'ตำแหน่ง'],
