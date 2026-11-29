@@ -48,9 +48,9 @@ function searchBox() {
 
 function userChip() {
   var u = APP.user;
-  return h('div', { class: 'userchip', title: u.email || 'ยังไม่ได้เข้าสู่ระบบด้วยบัญชีโรงเรียน' },
+  return h('div', { class: 'userchip', title: u.email ? u.name + ' (' + u.email + ')' : 'ยังไม่ได้เข้าสู่ระบบด้วยบัญชีโรงเรียน' },
     h('span', { class: 'avatar' }, u.isTeacher ? initials(u.name) : '👤'),
-    u.isTeacher ? u.name : 'บุคคลทั่วไป');
+    h('span', { class: 'uname' }, u.isTeacher ? u.name : 'บุคคลทั่วไป'));
 }
 
 function renderTopbar() {

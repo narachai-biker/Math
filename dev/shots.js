@@ -9,6 +9,28 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/
 const PAGES = (args.pages || 'home,docs,trainings,achievement,my,admin').split(',');
 const ROLES = (args.as || 'public,staff,teacher,admin').split(',');
 const VIEWPORTS = [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop', width: 1280, height: 900 }];
+const LONG_NAME = 'นายทดสอบชื่อยาว นามสกุลยาวมากพิเศษ';
+
+/** แถบบนต้องไม่มีอะไรทับกัน ทุกความกว้างจอ แม้ชื่อผู้ใช้ยาว */
+async function checkHeader(browser, problems) {
+  for (const w of [961, 1024, 1100, 1180, 1250, 1280, 1366, 1440, 1600, 1920]) {
+    const p = await browser.newPage({ viewport: { width: w, height: 400 } });
+    await p.goto(`http://localhost:${PORT}/?page=home&as=admin`);
+    await p.waitForSelector('body[data-ready]', { state: 'attached' });
+    const r = await p.evaluate((name) => {
+      document.querySelectorAll('.userchip').forEach((c) => { c.lastChild.textContent = name; });
+      const inner = document.querySelector('.topbar-inner');
+      const kids = Array.from(inner.children).filter((el) => getComputedStyle(el).display !== 'none');
+      const boxes = kids.map((el) => el.getBoundingClientRect());
+      const textOverflow = Array.from(inner.querySelectorAll('.brand-text b')).some((b) => b.scrollWidth > b.clientWidth + 1 && getComputedStyle(b).textOverflow !== 'ellipsis');
+      let overlap = false;
+      for (let i = 1; i < boxes.length; i++) if (boxes[i].left < boxes[i - 1].right - 1) overlap = true;
+      return { overlap, textOverflow, overflowX: inner.scrollWidth - inner.clientWidth };
+    }, LONG_NAME);
+    if (r.overlap || r.textOverflow || r.overflowX > 0) problems.push(`header ${w}px: ${JSON.stringify(r)}`);
+    await p.close();
+  }
+}
 const OUT = path.join(__dirname, 'out');
 
 async function main() {
@@ -24,6 +46,7 @@ async function main() {
       if (which === 'all' || which === 'grades') await flow.runGrades(browser, `http://localhost:${PORT}`, OUT, problems);
       if ((which === 'all' || which === 'staff') && flow.runStaff) await flow.runStaff(browser, `http://localhost:${PORT}`, OUT, problems);
     } else {
+      await checkHeader(browser, problems);
       for (const vp of VIEWPORTS) {
         const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1 });
         for (const role of ROLES) {
