@@ -207,7 +207,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 20px 16px 96px; min-height: 7
 .people { display: flex; flex-wrap: wrap; gap: 6px; }
 .person { display: inline-flex; align-items: center; gap: 6px; background: var(--mint-50); border-radius: 999px; padding: 2px 10px 2px 2px; font-size: .82rem; }
 .person .avatar { width: 24px; height: 24px; font-size: .7rem; }
-.person a { text-decoration: none; }
+.person a { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
 
 /* ===== ตาราง ===== */
 .table-wrap { overflow-x: auto; }

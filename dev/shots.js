@@ -17,7 +17,7 @@ async function main() {
   const browser = await chromium.launch();
   const problems = [];
   try {
-    if (args.flow !== undefined) {
+    if ('flow' in args) {
       await require('./flow').run(browser, `http://localhost:${PORT}`, OUT, problems);
     } else {
       for (const vp of VIEWPORTS) {
