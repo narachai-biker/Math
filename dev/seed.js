@@ -16,8 +16,8 @@ function shift(table, k) {
     if (i < 2 || typeof row[0] !== 'number') return row.slice();
     const r = row.slice();
     const from = 2 + ((i + k) % 3); // 4 / 3.5 / 3
-    const to = 6 + ((i + k) % 2); // 2 / 1.5
-    const move = Math.min(Number(r[from]) || 0, (i + k) % 3);
+    const to = 6 + ((i + k) % 3); // 2 / 1.5 / 1
+    const move = Math.min(Number(r[from]) || 0, (i + k) % 4);
     r[from] = (Number(r[from]) || 0) - move;
     r[to] = (Number(r[to]) || 0) + move;
     return r;

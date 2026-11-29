@@ -1,10 +1,5 @@
 /* โครงแอป: แถบบน เมนู ปุ่มลอย ส่วนท้าย และการสลับหน้า */
-var PAGES = {};
 var APP = { user: null, settings: {}, categories: [], page: 'home', params: {} };
-
-function registerPage(name, def) {
-  PAGES[name] = def;
-}
 
 var NAV = [
   { page: 'home', label: 'หน้าแรก' },

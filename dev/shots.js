@@ -29,7 +29,7 @@ async function main() {
             p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
             p.on('pageerror', (e) => errors.push(e.message));
             await p.goto(`http://localhost:${PORT}/?page=${page}&as=${role}`);
-            await p.waitForSelector('body[data-ready]', { timeout: 15000 });
+            await p.waitForSelector('body[data-ready]', { state: 'attached', timeout: 15000 }).catch((e) => { errors.push('ไม่พร้อม: ' + e.message.split('\n')[0]); });
             await p.waitForTimeout(400);
             const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
             const file = path.join(OUT, `${page}-${role}-${vp.name}.png`);
