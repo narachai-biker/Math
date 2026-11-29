@@ -48,5 +48,11 @@ var CONFIG = {
     STATS: { sheet: 'สถิติ', fields: [['date', 'วันที่'], ['type', 'ประเภท'], ['refId', 'id'], ['count', 'จำนวนครั้ง']] },
     LOG: { sheet: 'ประวัติ', fields: [['at', 'เวลา'], ['email', 'อีเมล'], ['action', 'การกระทำ'], ['table', 'แท็บ'], ['refId', 'id']] },
     GRADES: { sheet: 'ผลสัมฤทธิ์', fields: GRADE_RECORD_FIELDS },
+    STAFF: {
+      sheet: 'บุคลากร',
+      fields: [['email', 'อีเมล'], ['name', 'ชื่อ'], ['photoFileId', 'รูป fileId'], ['photoUrl', 'รูป'], ['position', 'ตำแหน่ง'],
+        ['deptRole', 'หน้าที่ในกลุ่มสาระ'], ['schoolDuties', 'งานพิเศษ'], ['subjects', 'วิชาที่สอน'], ['phone', 'โทรศัพท์'],
+        ['line', 'LINE'], ['showEmail', 'เปิดเผยอีเมล'], ['showPhone', 'เปิดเผยโทรศัพท์'], ['showLine', 'เปิดเผย LINE'], ['order', 'ลำดับ']],
+    },
   },
 };

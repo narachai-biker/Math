@@ -75,6 +75,9 @@ var ROUTES = {
   'grades.update': { auth: 'teacher', fn: function (u, p) { return apiUpdateGradeEntry(u, p); } },
   'grades.delete': { auth: 'teacher', fn: function (u, p) { return apiDeleteGradeEntry(u, p); } },
   'grades.subjects': { auth: 'teacher', fn: function () { return apiGradeSubjects(); } },
+  'staff.list': { auth: 'public', fn: function (u) { return apiListStaff(u); } },
+  'staff.profile': { auth: 'public', fn: function (u, p) { return apiStaffProfile(u, p); } },
+  'staff.save': { auth: 'teacher', fn: function (u, p) { return apiSaveProfile(u, p); } },
   'my.items': { auth: 'teacher', fn: function (u) { return apiMyItems(u); } },
   'file.open': { auth: 'public', fn: function (u, p) { return apiOpenFile(u, p); } },
 };
