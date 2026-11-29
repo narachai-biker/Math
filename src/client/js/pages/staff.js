@@ -89,6 +89,14 @@ function renderStaffProfile(root, ctx, key) {
         contactRows(p),
         p.canEdit ? h('button', { class: 'btn btn-ghost btn-sm', style: { marginTop: '8px' }, onclick: function () { openProfileForm(p); } }, '✎ แก้ไขโปรไฟล์') : null),
       big || staffAvatar(p, 160)));
+    var works = data.works || [];
+    var awards = data.awards || [];
+    root.appendChild(h('div', { class: 'section' }, h('h2', null, 'ผลงานและนวัตกรรม (' + works.length + ')'),
+      works.length ? h('div', { class: 'grid grid-4' }, works.map(function (w) { return workCard(w, ctx); }))
+        : h('p', { class: 'muted' }, 'ยังไม่มีผลงาน')));
+    root.appendChild(h('div', { class: 'section' }, h('h2', null, 'รางวัล (' + awards.length + ')'),
+      awards.length ? h('div', { class: 'grid grid-2' }, awards.map(function (a) { return awardCard(a, ctx); }))
+        : h('p', { class: 'muted' }, 'ยังไม่มีรางวัล')));
     root.appendChild(h('div', { class: 'section' }, h('h2', null, 'การอบรมและเกียรติบัตร (' + data.trainings.length + ')'),
       data.trainings.length ? h('div', { class: 'grid grid-2' }, data.trainings.map(function (t) { return trainingCard(t, ctx); }))
         : h('p', { class: 'muted' }, 'ยังไม่มีการบันทึก')));

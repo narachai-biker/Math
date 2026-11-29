@@ -91,7 +91,7 @@ function renderNewsDetail(root, ctx, id) {
 registerPage('news', {
   render: function (root, ctx) {
     if (ctx.params.id) return renderNewsDetail(root, ctx, ctx.params.id);
-    var p = { category: ctx.params.category || 'all' };
+    var p = { category: ctx.params.category || 'all', q: ctx.params.q || '' };
     root.appendChild(h('div', { class: 'page-title' }, h('h1', null, 'ข่าวสารและประกาศ'),
       ctx.user.isTeacher ? h('button', { class: 'btn btn-accent', onclick: function () { openNewsForm(); } }, '+ เขียนข่าว') : null));
     var bar = h('div', { style: { margin: '14px 0' } });
@@ -102,7 +102,7 @@ registerPage('news', {
       clear(bar).appendChild(chips([{ value: 'all', label: 'ทั้งหมด' }].concat(NEWS_CATEGORIES.map(function (c) { return { value: c, label: c }; })),
         p.category, function (v) { p.category = v; load(); }));
       clear(list).appendChild(loading());
-      return callApi('news.list', { category: p.category }).then(function (d) {
+      return callApi('news.list', { category: p.category, q: p.q }).then(function (d) {
         clear(list);
         if (!d.items.length) list.appendChild(emptyState('ยังไม่มีข่าวในหมวดนี้'));
         d.items.forEach(function (n) { list.appendChild(newsCard(n, ctx)); });

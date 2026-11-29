@@ -306,3 +306,76 @@ async function runPr(browser, base, out, problems) {
 }
 
 module.exports.runPr = runPr;
+
+async function runGallery(browser, base, out, problems) {
+  const path = require('node:path');
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const check = (cond, msg) => { if (!cond) problems.push('gallery flow: ' + msg); else console.log('✓ ' + msg); };
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gal-'));
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const files = [1, 2, 3].map((i) => { const f = path.join(tmp, `p${i}.png`); fs.writeFileSync(f, png); return f; });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const open = async (page, as) => {
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => problems.push('gallery flow pageerror: ' + e.message));
+    await p.goto(`${base}/?page=${page}&as=${as}`);
+    await p.waitForSelector('body[data-ready]', { state: 'attached' });
+    return p;
+  };
+  let p = await open('gallery', 'teacher');
+  await p.click('.page-title >> text=+ สร้างอัลบั้ม');
+  await p.waitForTimeout(200);
+  await p.fill('.modal input[placeholder^="เช่น ค่าย"]', 'อัลบั้มทดสอบ');
+  await p.setInputFiles('.modal input[type=file][multiple]', files);
+  await p.fill('.modal textarea >> nth=1', 'https://youtu.be/abcDEF12345');
+  await p.click('.modal button[type=submit]');
+  await p.waitForSelector('.photo-grid', { timeout: 20000 });
+  await p.waitForTimeout(300);
+  check(await p.locator('.photo-cell').count() === 3, 'อัปโหลด 3 รูปแล้วอัลบั้มแสดง 3 รูป');
+  check(await p.locator('.video-box iframe').count() === 1, 'วิดีโอ YouTube ฝังในอัลบั้ม');
+  await p.locator('.photo-cell').first().click();
+  await p.waitForSelector('.lightbox');
+  const c1 = await p.locator('.lb-count').innerText();
+  await p.click('.lb-next');
+  const c2 = await p.locator('.lb-count').innerText();
+  check(c1 === '1 / 3' && c2 === '2 / 3', 'ดูรูปใหญ่และเลื่อนรูปถัดไปได้');
+  await p.keyboard.press('Escape');
+  await p.close();
+  // รางวัล: ครูที่ปรึกษา = ครูสมศรี → ขึ้นในโปรไฟล์
+  p = await open('awards', 'teacher2');
+  await p.click('.page-title >> text=+ บันทึกรางวัล');
+  await p.waitForTimeout(300);
+  await p.fill('.modal input[placeholder^="เช่น เหรียญทอง"]', 'รางวัลทดสอบ');
+  await p.fill('.modal input[placeholder^="เช่น การแข่งขัน"]', 'แข่งขันทดสอบ');
+  await p.fill('.modal textarea >> nth=0', 'ด.ช.ทดสอบ');
+  await p.waitForSelector('.modal .check-list label');
+  await p.locator('.modal .check-list label', { hasText: 'ครูสมศรี' }).first().click();
+  await p.click('.modal button[type=submit]');
+  await p.waitForSelector('.toast.ok', { state: 'attached', timeout: 10000 });
+  await p.close();
+  p = await open('works', 'teacher');
+  await p.click('.page-title >> text=+ บันทึกผลงาน');
+  await p.waitForTimeout(200);
+  await p.fill('.modal input[placeholder="ชื่อผลงาน"]', 'ผลงานทดสอบ');
+  await p.click('.modal .seg >> text=วางลิงก์');
+  await p.fill('.modal input[type=url]', 'https://example.org/work');
+  await p.click('.modal button[type=submit]');
+  await p.waitForSelector('.toast.ok', { state: 'attached', timeout: 10000 });
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  await p.waitForTimeout(400);
+  check(await p.locator('article', { hasText: 'ผลงานทดสอบ' }).count() === 1, 'ผลงานแบบลิงก์ขึ้นในหน้าผลงาน');
+  await p.close();
+  p = await open('staff', 'public');
+  await p.locator('.staff-card', { hasText: 'ครูสมศรี' }).click();
+  await p.waitForSelector('.profile-head');
+  await p.waitForTimeout(300);
+  const prof = await p.locator('main').innerText();
+  check(prof.includes('รางวัลทดสอบ') && prof.includes('ผลงานทดสอบ'), 'รางวัลและผลงานขึ้นในโปรไฟล์ครู');
+  check(await p.locator('main button[title="แก้ไข"]').count() === 0, 'บุคคลทั่วไปไม่เห็นปุ่มแก้ไข');
+  await p.screenshot({ path: `${out}/flow-profile-awards.png`, fullPage: true });
+  await p.close();
+  await ctx.close();
+}
+
+module.exports.runGallery = runGallery;

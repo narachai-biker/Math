@@ -45,6 +45,7 @@ function toast(msg, kind) {
   var t = h('div', { class: 'toast ' + (kind || '') }, msg);
   box.appendChild(t);
   setTimeout(function () { t.remove(); }, kind === 'error' ? 6000 : 3500);
+  return t;
 }
 
 function openModal(title, body) {
@@ -210,4 +211,53 @@ function resizeImage(file, maxSide, quality) {
     img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('อ่านรูปไม่สำเร็จ')); };
     img.src = url;
   });
+}
+
+/** เลือกแนบไฟล์ หรือวางลิงก์ https → value(): Promise<{upload}|{url}|null> (null = ไม่ได้แนบ) */
+function fileOrLinkField(accept, optional) {
+  var mode = 'upload';
+  var picker = filePicker(accept || 'application/pdf,image/*', 'แตะเพื่อเลือกไฟล์หรือถ่ายรูป');
+  var link = h('input', { class: 'input', type: 'url', placeholder: 'https://…', 'aria-label': 'ลิงก์' });
+  var box = h('div');
+  var draw = function () {
+    clear(box).appendChild(segmented([{ value: 'upload', label: '📎 อัปโหลดไฟล์' }, { value: 'link', label: '🔗 วางลิงก์' }], mode,
+      function (v) { mode = v; draw(); }));
+    box.appendChild(h('div', { style: { marginTop: '8px' } }, mode === 'upload' ? picker.el : link));
+  };
+  draw();
+  return {
+    el: box,
+    value: function () {
+      if (mode === 'link') {
+        var u = link.value.trim();
+        if (!u) return optional ? Promise.resolve(null) : Promise.reject(new Error('กรุณาแนบไฟล์หรือวางลิงก์'));
+        if (!/^https:\/\//i.test(u)) return Promise.reject(new Error('กรุณาวางลิงก์ที่ขึ้นต้นด้วย https://'));
+        return Promise.resolve({ url: u });
+      }
+      if (!picker.file()) return optional ? Promise.resolve(null) : Promise.reject(new Error('กรุณาแนบไฟล์หรือวางลิงก์'));
+      return fileToUpload(picker.file()).then(function (up) { return { upload: up }; });
+    },
+  };
+}
+
+function visibilityField(initial) {
+  var vis = initial || 'สาธารณะ';
+  var box = h('div');
+  var draw = function () {
+    clear(box).appendChild(segmented([{ value: 'สาธารณะ', label: '🌐 สาธารณะ' }, { value: 'เฉพาะครู', label: '🔒 เฉพาะครู' }], vis,
+      function (v) { vis = v; draw(); }));
+  };
+  draw();
+  return { el: box, value: function () { return vis; } };
+}
+
+function ownerActions(item, onEdit, deleteAction, label) {
+  if (!item.canEdit) return null;
+  return h('div', { class: 'card-actions', onclick: function (e) { e.stopPropagation(); } },
+    h('button', { class: 'icon-btn', title: 'แก้ไข', 'aria-label': 'แก้ไข ' + label, onclick: onEdit }, '✎'),
+    h('button', { class: 'icon-btn', title: 'ลบ', 'aria-label': 'ลบ ' + label, onclick: function () {
+      confirmDialog('ลบ "' + label + '"?', 'ลบ').then(function (ok) {
+        if (ok) callApi(deleteAction, { id: item.id }).then(function () { toast('ลบแล้ว', 'ok'); refresh(); }).catch(function (e) { toast(e.message, 'error'); });
+      });
+    } }, '🗑'));
 }

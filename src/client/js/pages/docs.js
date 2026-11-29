@@ -141,10 +141,13 @@ registerPage('docs', {
     function trainingMatches() {
       clear(trainingHint);
       if (!p.q) return;
-      callApi('trainings.list', { q: p.q }).then(function (t) {
-        if (!t.items.length) return;
-        trainingHint.appendChild(h('div', { class: 'notice', style: { marginBottom: '10px' } }, 'พบในการอบรม ' + t.items.length + ' รายการ · ',
-          h('button', { class: 'link-btn', type: 'button', onclick: function () { ctx.go('trainings', { q: p.q }); } }, 'ดูการอบรม →')));
+      callApi('search.hints', { q: p.q }).then(function (hn) {
+        var parts = [['news', 'ข่าว', hn.news], ['works', 'ผลงาน', hn.works], ['awards', 'รางวัล', hn.awards], ['trainings', 'อบรม', hn.trainings]]
+          .filter(function (x) { return x[2]; });
+        if (!parts.length) return;
+        trainingHint.appendChild(h('div', { class: 'notice', style: { marginBottom: '10px' } }, 'พบในส่วนอื่นด้วย: ', parts.map(function (x, i) {
+          return [i ? ' · ' : '', h('button', { class: 'link-btn', type: 'button', onclick: function () { ctx.go(x[0], { q: p.q }); } }, x[1] + ' ' + x[2])];
+        })));
       }).catch(function () {});
     }
 
