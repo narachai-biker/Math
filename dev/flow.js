@@ -407,3 +407,83 @@ async function runShareLink(browser, base, out, problems) {
 }
 
 module.exports.runShareLink = runShareLink;
+
+async function runAdmin(browser, base, out, problems) {
+  const check = (cond, msg) => { if (!cond) problems.push('admin flow: ' + msg); else console.log('✓ ' + msg); };
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const open = async (page, as) => {
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => problems.push('admin flow pageerror: ' + e.message));
+    await p.goto(`${base}/?page=${page}&as=${as}`);
+    await p.waitForSelector('body[data-ready]', { state: 'attached' });
+    return p;
+  };
+  const okToast = (p) => p.waitForSelector('.toast.ok', { state: 'attached', timeout: 10000 });
+  // หัวหน้า (แอดมิน) สร้างการประชุม + วาระแบบลิงก์
+  let p = await open('meetings', 'admin');
+  await p.click('.page-title >> text=+ สร้างการประชุม');
+  await p.waitForTimeout(200);
+  await p.click('.modal .seg >> text=วางลิงก์');
+  await p.fill('.modal input[type=url]', 'https://docs.google.com/document/d/agenda-test');
+  await p.click('.modal button[type=submit]');
+  await okToast(p);
+  await p.close();
+  // ครูทั่วไปไม่เห็นปุ่มสร้าง/แนบ
+  p = await open('meetings', 'teacher');
+  check(await p.locator('text=+ สร้างการประชุม').count() === 0, 'ครูทั่วไปไม่เห็นปุ่มสร้างการประชุม');
+  check(await p.locator('text=📝 แนบรายงาน').count() === 0, 'ครูทั่วไปไม่เห็นปุ่มแนบรายงาน');
+  await p.close();
+  // เลขาแนบรายงาน → สถานะครบ
+  p = await open('meetings', 'teacher2');
+  const before = await p.locator('.meeting-card', { hasText: 'รอรายงาน' }).count();
+  const waiting = p.locator('.meeting-card', { hasText: 'รอรายงาน' }).first();
+  await waiting.locator('text=📝 แนบรายงาน').click();
+  await p.waitForTimeout(200);
+  await p.click('.modal .seg >> text=วางลิงก์');
+  await p.fill('.modal input[type=url]', 'https://drive.google.com/file/d/minutes-test/view');
+  await p.click('.modal button[type=submit]');
+  await okToast(p);
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  await p.waitForTimeout(300);
+  check(await p.locator('.meeting-card', { hasText: 'รอรายงาน' }).count() === before - 1, 'เลขาแนบรายงานแล้วสถานะเปลี่ยนเป็นครบ');
+  await p.screenshot({ path: `${out}/flow-meetings.png`, fullPage: true });
+  await p.close();
+  // ผู้รับผิดชอบ ค01 ส่งสรุปกิจกรรม
+  p = await open('plan', 'teacher');
+  check((await p.locator('.tiles').innerText()).includes('1/8'), 'แผน 2570 แสดง 8 กิจกรรม ส่งสรุปแล้ว 1/8');
+  check(await p.locator('button[aria-label="แก้ไข ค01"]').count() === 0, 'ครูทั่วไปแก้แผนไม่ได้');
+  await p.click('button[aria-label="ส่งสรุปกิจกรรม ค01"]');
+  await p.waitForTimeout(200);
+  await p.click('.modal .seg >> text=วางลิงก์');
+  await p.fill('.modal input[type=url]', 'https://drive.google.com/file/d/summary-k01/view');
+  await p.click('.modal button[type=submit]');
+  await okToast(p);
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  await p.waitForTimeout(300);
+  check((await p.locator('.tiles').innerText()).includes('2/8'), 'ส่งสรุปแล้วเป็น 2/8');
+  check(await p.locator('button[aria-label="ส่งสรุปกิจกรรม ค03"]').count() === 0, 'ส่งสรุปได้เฉพาะกิจกรรมที่รับผิดชอบ');
+  await p.close();
+  // หัวหน้าคัดลอกแผนไปปีถัดไป + ยุติ/เพิ่มกิจกรรม
+  p = await open('plan', 'admin');
+  await p.click('text=⧉ คัดลอกไปปี 2571');
+  await p.click('.modal button:text-is("คัดลอก")');
+  await okToast(p);
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  await p.waitForTimeout(400);
+  check((await p.locator('select[aria-label="ปีงบประมาณ"]').inputValue()) === '2571', 'คัดลอกแล้วเปิดแผนปี 2571');
+  check((await p.locator('.tiles').innerText()).includes('0/8'), 'แผนปีใหม่ยังไม่มีสรุปกิจกรรม (0/8)');
+  await p.locator('.plan-project').first().locator('text=+ กิจกรรม').click();
+  await p.waitForTimeout(400);
+  await p.fill('.modal input[placeholder="เช่น ค09"]', 'ค09');
+  await p.fill('.modal input[placeholder="ชื่อกิจกรรม"]', 'กิจกรรมใหม่ปี 2571');
+  await p.click('.modal button[type=submit]');
+  await okToast(p);
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  await p.waitForTimeout(300);
+  check((await p.locator('.tiles').innerText()).includes('0/9'), 'เพิ่มกิจกรรมใหม่ในปี 2571 ได้');
+  await p.screenshot({ path: `${out}/flow-plan.png`, fullPage: true });
+  await p.close();
+  await ctx.close();
+}
+
+module.exports.runAdmin = runAdmin;

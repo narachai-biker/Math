@@ -9,7 +9,10 @@ var NAV = [
   { label: 'ผลงาน/รางวัล', items: [
     { page: 'works', label: 'ผลงานครู' }, { page: 'awards', label: 'รางวัล' }, { page: 'trainings', label: 'อบรม/เกียรติบัตร' }] },
   { page: 'achievement', label: 'ผลสัมฤทธิ์' },
+  { label: 'งานบริหาร', role: 'teacher', items: [
+    { page: 'meetings', label: 'การประชุม' }, { page: 'plan', label: 'แผนปฏิบัติการ' }, { page: 'report', label: 'รายงานประจำปี' }] },
   { page: 'staff', label: 'บุคลากร' },
+  { page: 'contact', label: 'ติดต่อ' },
   { page: 'my', label: 'งานของฉัน', role: 'teacher' },
   { page: 'admin', label: 'ผู้ดูแล', role: 'admin' },
 ];

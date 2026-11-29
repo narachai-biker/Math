@@ -449,3 +449,23 @@ span.staff-photo { display: grid; place-content: center; background: linear-grad
 .award-title { font-weight: 600; color: var(--teal-dark); padding-right: 96px; }
 .check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2px 10px; max-height: 200px; overflow: auto;
   border: 1px solid var(--mint-200); border-radius: 10px; padding: 6px 10px; }
+
+/* ===== ประชุม ===== */
+.meeting-card { display: flex; flex-direction: column; gap: 6px; }
+.meeting-no { font-weight: 600; font-size: 1.1rem; color: var(--teal-dark); }
+.meeting-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
+/* ===== แผนปฏิบัติการ ===== */
+.plan-table td { white-space: normal; vertical-align: top; }
+.plan-table td:first-child { min-width: 220px; }
+.plan-table tr.ended td { opacity: .6; }
+.summary-ok { color: var(--teal-dark); text-decoration: none; font-weight: 500; white-space: nowrap; }
+.summary-no { color: var(--muted); white-space: nowrap; }
+@media (max-width: 760px) {
+  .plan-table thead { display: none; }
+  .plan-table, .plan-table tbody, .plan-table tr, .plan-table td { display: block; width: 100%; }
+  .plan-table tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .plan-table td { border: 0; padding: 3px 0; }
+  .plan-table td[data-label]:not([data-label=""])::before { content: attr(data-label) ': '; color: var(--muted); font-size: .8rem; }
+  .plan-table td.num { text-align: left; }
+}

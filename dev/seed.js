@@ -47,7 +47,7 @@ function createPreviewServer() {
   S.setup();
   S.dbInsertMany('USERS', [
     { email: EMAILS.teacher, name: 'ครูสมศรี', role: 'ครู' },
-    { email: EMAILS.teacher2, name: 'ครูวิชัย', role: 'ครู' },
+    { email: EMAILS.teacher2, name: 'ครูวิชัย', role: 'ครู', duty: 'เลขากลุ่มสาระ' },
     { email: 'c@smschool.ac.th', name: 'ครูมาลี', role: 'ครู' },
   ]);
   S.dbUpdate = S.dbUpdate; // keep reference
@@ -107,6 +107,21 @@ function createPreviewServer() {
       url: 'https://cert.example.org/a1', visibility: 'สาธารณะ' });
     as('admin').api('works.save', { title: 'สื่อ GeoGebra เรื่องฟังก์ชันกำลังสอง', type: 'สื่อการสอน', description: 'ใช้สอน ม.4', year: 2569,
       url: 'https://www.geogebra.org/', visibility: 'สาธารณะ' });
+  }
+  // ระยะ 3: แผนปฏิบัติการ ประชุม ข้อความติดต่อ
+  if (S.seedPlan2570) {
+    S.seedPlan2570();
+    const acts = S.dbList('PLAN_ACTIVITIES');
+    const k01 = acts.find((a) => a.code === 'ค01');
+    S.dbUpdate('PLAN_ACTIVITIES', k01.id, { responsible: EMAILS.teacher, responsibleText: '' });
+    const k02 = acts.find((a) => a.code === 'ค02');
+    S.dbUpdate('PLAN_ACTIVITIES', k02.id, { responsible: EMAILS.teacher2, responsibleText: '', summaryUrl: 'https://drive.google.com/file/d/sum02/view', summaryAt: new Date() });
+    as('admin').api('meetings.save', { date: iso(-40), time: '15:30 น.', place: 'ห้องกลุ่มสาระ', agenda: { url: 'https://docs.google.com/document/d/agenda1' } });
+    as('teacher2').api('meetings.minutes', { id: S.dbList('MEETINGS')[0].id, kind: 'pdf', url: 'https://drive.google.com/file/d/min1/view' });
+    as('admin').api('meetings.save', { date: iso(-5), time: '15:30 น.', place: 'ห้องกลุ่มสาระ' });
+    as('admin').api('meetings.save', { date: iso(9), time: '15:30 น.', place: 'ห้องกลุ่มสาระ' });
+    S.dbInsertMany('CONTACTS', [{ topic: 'สอบถามทั่วไป', email: EMAILS.admin, order: 1 }, { topic: 'การวัดผล/สอบแก้ตัว', email: EMAILS.teacher, order: 2 }]);
+    as('public').api('contact.submit', { name: 'ผู้ปกครอง', contact: 'โทร 08x', topic: 'สอบถามทั่วไป', message: 'สอบแก้ตัวคณิตศาสตร์เมื่อไหร่ครับ', website: '' });
   }
   S.__setEmail('');
   return { S, EMAILS };

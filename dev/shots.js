@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const { start, PORT } = require('./preview');
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
-const PAGES = (args.pages || 'home,news,calendar,gallery,docs,works,awards,trainings,achievement,staff,my,admin').split(',');
+const PAGES = (args.pages || 'home,news,calendar,gallery,docs,works,awards,trainings,achievement,staff,meetings,plan,report,contact,my,admin').split(',');
 const ROLES = (args.as || 'public,staff,teacher,admin').split(',');
 const VIEWPORTS = [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop', width: 1280, height: 900 }];
 const LONG_NAME = 'นายทดสอบชื่อยาว นามสกุลยาวมากพิเศษ';
@@ -45,6 +45,7 @@ async function main() {
       if (which === 'all' || which === 'basic') await flow.run(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'grades') await flow.runGrades(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'pr') await flow.runPr(browser, `http://localhost:${PORT}`, OUT, problems);
+      if (which === 'all' || which === 'admin') await flow.runAdmin(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'share') await flow.runShareLink(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'gallery') await flow.runGallery(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'certs') await flow.runCerts(browser, `http://localhost:${PORT}`, OUT, problems);
