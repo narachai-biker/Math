@@ -1,0 +1,163 @@
+/* โครงแอป: แถบบน เมนู ปุ่มลอย ส่วนท้าย และการสลับหน้า */
+var PAGES = {};
+var APP = { user: null, settings: {}, categories: [], page: 'home', params: {} };
+
+function registerPage(name, def) {
+  PAGES[name] = def;
+}
+
+var NAV = [
+  { page: 'home', label: 'หน้าแรก' },
+  { page: 'docs', label: 'คลังเอกสาร' },
+  { page: 'trainings', label: 'อบรม/เกียรติบัตร' },
+  { page: 'achievement', label: 'ผลสัมฤทธิ์' },
+  { page: 'my', label: 'งานของฉัน', role: 'teacher' },
+  { page: 'admin', label: 'ผู้ดูแล', role: 'admin' },
+];
+
+function navAllowed(item) {
+  if (item.role === 'admin') return APP.user.isAdmin;
+  if (item.role === 'teacher') return APP.user.isTeacher;
+  return true;
+}
+
+function ctx() {
+  return { user: APP.user, settings: APP.settings, categories: APP.categories, params: APP.params, go: go };
+}
+
+function newWindowUrl() {
+  var base = APP.settings.webAppUrl || '';
+  return base ? base + (base.indexOf('?') >= 0 ? '&' : '?') + 'page=' + APP.page : '';
+}
+
+function navLinks() {
+  return h('nav', { class: 'nav', 'aria-label': 'เมนูหลัก' }, NAV.filter(navAllowed).map(function (item) {
+    return h('a', {
+      href: '#', class: APP.page === item.page ? 'active' : '',
+      onclick: function (e) { e.preventDefault(); go(item.page); },
+    }, item.label);
+  }));
+}
+
+function searchBox() {
+  var input = h('input', { type: 'search', placeholder: 'ค้นหาเอกสาร/การอบรม…', 'aria-label': 'ค้นหา' });
+  var submit = function (e) {
+    e.preventDefault();
+    var q = input.value.trim();
+    if (q) go('docs', { q: q });
+  };
+  return h('form', { class: 'search', role: 'search', onsubmit: submit }, input,
+    h('button', { type: 'submit', 'aria-label': 'ค้นหา' }, '🔍'));
+}
+
+function userChip() {
+  var u = APP.user;
+  return h('div', { class: 'userchip', title: u.email || 'ยังไม่ได้เข้าสู่ระบบด้วยบัญชีโรงเรียน' },
+    h('span', { class: 'avatar' }, u.isTeacher ? initials(u.name) : '👤'),
+    u.isTeacher ? u.name : 'บุคคลทั่วไป');
+}
+
+function renderTopbar() {
+  var bar = h('header', { class: 'topbar' });
+  bar.appendChild(h('div', { class: 'topbar-inner' },
+    h('a', { href: '#', class: 'brand', onclick: function (e) { e.preventDefault(); go('home'); } },
+      h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, '∑'),
+      h('span', { class: 'brand-text' }, h('b', null, 'กลุ่มสาระการเรียนรู้คณิตศาสตร์'),
+        h('span', null, 'โรงเรียนบางปลาม้า "สูงสุมารผดุงวิทย์"'))),
+    navLinks(), searchBox(), userChip(),
+    h('button', { class: 'menu-btn', 'aria-label': 'เมนู', onclick: function () { bar.classList.toggle('open'); } }, '☰')));
+  bar.appendChild(h('div', { class: 'drawer' }, navLinks(), searchBox(), userChip()));
+  return bar;
+}
+
+function openHelpNewWindow() {
+  var url = newWindowUrl();
+  openModal('เข้าสู่ระบบไม่ถูกบัญชี?', h('div', null,
+    h('p', null, 'ถ้าในเบราว์เซอร์เดียวกันล็อกอินทั้ง Gmail ส่วนตัวและบัญชีโรงเรียน ระบบอาจจำผิดบัญชี'),
+    h('ol', null,
+      h('li', null, 'กดปุ่มด้านล่างเพื่อเปิดเว็บในแท็บใหม่'),
+      h('li', null, 'ถ้ายังไม่ใช่บัญชี @smschool.ac.th ให้ออกจากระบบ Gmail ส่วนตัว หรือเปิดหน้าต่างไม่ระบุตัวตนแล้วเข้าด้วยบัญชีโรงเรียน')),
+    url ? h('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener' }, 'เปิดในหน้าต่างใหม่ ↗') : null));
+}
+
+function renderFooter() {
+  return h('footer', { class: 'site' }, h('div', { class: 'footer-inner' },
+    h('div', null, h('b', null, 'กลุ่มสาระการเรียนรู้คณิตศาสตร์'),
+      h('span', { class: 'muted' }, 'คิดอย่างเป็นระบบ · แก้ปัญหาอย่างสร้างสรรค์ · พัฒนาสู่ความเป็นเลิศ')),
+    h('div', null, h('b', null, 'เมนู'), NAV.filter(navAllowed).map(function (n) {
+      return h('a', { href: '#', onclick: function (e) { e.preventDefault(); go(n.page); } }, n.label);
+    })),
+    h('div', null, h('b', null, 'ลิงก์'),
+      h('a', { href: 'https://www.smschool.ac.th', target: '_blank', rel: 'noopener' }, 'www.smschool.ac.th'),
+      h('a', { href: '#', onclick: function (e) { e.preventDefault(); openHelpNewWindow(); } }, 'เปิดในหน้าต่างใหม่ / ปัญหาการเข้าสู่ระบบ'))));
+}
+
+function openQuickAdd() {
+  var m;
+  var pick = function (fnName) {
+    return function () {
+      m.close();
+      if (typeof window[fnName] === 'function') window[fnName]();
+    };
+  };
+  m = openModal('บันทึกงานของฉัน', h('div', { class: 'sheet-list' },
+    h('button', { onclick: pick('openTrainingForm') }, h('span', { class: 'ico' }, '🎓'),
+      h('span', null, h('b', null, 'บันทึกการอบรม / เกียรติบัตร'), h('br'), h('span', { class: 'small muted' }, 'ถ่ายรูปเกียรติบัตรแล้วกรอกรายละเอียด'))),
+    h('button', { onclick: pick('openDocForm') }, h('span', { class: 'ico' }, '📄'),
+      h('span', null, h('b', null, 'เพิ่มเอกสาร'), h('br'), h('span', { class: 'small muted' }, 'แผนการสอน ใบงาน ข้อสอบ ฯลฯ')))));
+}
+
+function renderShell() {
+  var app = clear(document.getElementById('app'));
+  app.appendChild(renderTopbar());
+  app.appendChild(h('main', { id: 'main' }));
+  app.appendChild(renderFooter());
+  if (APP.user.isTeacher) {
+    app.appendChild(h('button', { class: 'fab', 'aria-label': 'บันทึกงานของฉัน', title: 'บันทึกงานของฉัน', onclick: openQuickAdd }, '+'));
+  }
+}
+
+function go(page, params) {
+  APP.page = PAGES[page] ? page : 'home';
+  APP.params = params || {};
+  renderShell();
+  var main = document.getElementById('main');
+  var def = PAGES[APP.page];
+  document.body.removeAttribute('data-ready');
+  window.scrollTo(0, 0);
+  if (!def) {
+    main.appendChild(emptyState('หน้านี้ยังไม่พร้อมใช้งาน'));
+    document.body.setAttribute('data-ready', APP.page);
+    return;
+  }
+  Promise.resolve()
+    .then(function () { return def.render(main, ctx()); })
+    .catch(function (err) { main.appendChild(errorBox(err)); })
+    .then(function () { document.body.setAttribute('data-ready', APP.page); });
+  try {
+    if (window.google && google.script && google.script.history) {
+      google.script.history.replace(null, null, { page: APP.page });
+    }
+  } catch (e) { /* ไม่รองรับ */ }
+}
+
+/** เรนเดอร์หน้าปัจจุบันใหม่ (หลังบันทึกข้อมูล) */
+function refresh() {
+  go(APP.page, APP.params);
+}
+
+function boot() {
+  callApi('bootstrap')
+    .then(function (data) {
+      APP.user = data.user;
+      APP.settings = data.settings;
+      APP.categories = data.categories;
+      go(window.__PAGE__ || 'home');
+    })
+    .catch(function (err) {
+      var app = clear(document.getElementById('app'));
+      app.appendChild(h('main', null, errorBox(err)));
+    });
+}
+
+boot();
