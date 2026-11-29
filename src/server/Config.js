@@ -1,0 +1,57 @@
+/**
+ * ค่าคงที่ของระบบเว็บกลุ่มสาระการเรียนรู้คณิตศาสตร์
+ * ใช้ var (ไม่ใช่ const) เพื่อให้เป็นตัวแปร global ทั้งใน Apps Script และในชุดทดสอบ
+ */
+var GRADE_FIELDS = [
+  ['g4', '4'], ['g35', '3.5'], ['g3', '3'], ['g25', '2.5'], ['g2', '2'],
+  ['g15', '1.5'], ['g1', '1'], ['g0', '0'], ['gR', 'ร'], ['gMS', 'มส'],
+];
+
+var GRADE_RECORD_FIELDS = [
+  ['year', 'ปีการศึกษา'], ['term', 'ภาคเรียน'], ['level', 'ระดับ'], ['grade', 'ชั้น'],
+  ['subjectType', 'ประเภทวิชา'], ['room', 'ห้อง'], ['total', 'จำนวนนักเรียน'],
+].concat(GRADE_FIELDS);
+
+var CONFIG = {
+  DOMAIN: 'smschool.ac.th',
+  INITIAL_ADMIN: 'narachai@smschool.ac.th',
+  MAX_UPLOAD_BYTES: 20 * 1024 * 1024,
+  ROLE: { ADMIN: 'แอดมิน', TEACHER: 'ครู' },
+  VIS: { PUBLIC: 'สาธารณะ', STAFF: 'เฉพาะครู' },
+  ROOT_FOLDER_NAME: 'เว็บกลุ่มสาระคณิตศาสตร์',
+  GRADES_FILE_NAME: 'ฐานข้อมูลผลสัมฤทธิ์กลุ่มสาระคณิตศาสตร์',
+  GRADE_KEYS: GRADE_FIELDS.map(function (f) { return f[0]; }),
+  GRADE_LABELS: GRADE_FIELDS.map(function (f) { return f[1]; }),
+  DEFAULT_DOC_CATEGORIES: ['หลักสูตรกลุ่มสาระ', 'โครงสร้างรายวิชา', 'แผนการจัดการเรียนรู้', 'ใบงาน/ใบความรู้', 'ข้อสอบเก่า'],
+  SETTING_KEYS: ['ROOT_FOLDER_ID', 'GRADES_FILE_ID', 'CALENDAR_ID', 'CURRENT_ACADEMIC_YEAR', 'BANNER_URL', 'WEB_APP_URL'],
+  TABLES: {
+    SETTINGS: { sheet: 'ตั้งค่า', fields: [['key', 'คีย์'], ['value', 'ค่า']] },
+    USERS: { sheet: 'ผู้ใช้', fields: [['email', 'อีเมล'], ['name', 'ชื่อ'], ['role', 'บทบาท'], ['duty', 'หน้าที่พิเศษ']] },
+    DOC_CATEGORIES: { sheet: 'หมวดเอกสาร', fields: [['name', 'ชื่อหมวด'], ['order', 'ลำดับ']] },
+    DOCS: {
+      sheet: 'เอกสาร',
+      fields: [['id', 'id'], ['title', 'ชื่อ'], ['category', 'หมวด'], ['subject', 'วิชา'], ['grade', 'ชั้น'],
+        ['term', 'ภาคเรียน'], ['year', 'ปีการศึกษา'], ['url', 'ลิงก์'], ['fileId', 'fileId'],
+        ['owner', 'เจ้าของ'], ['visibility', 'การมองเห็น'], ['createdAt', 'วันที่']],
+    },
+    TRAININGS: {
+      sheet: 'อบรม',
+      fields: [['id', 'id'], ['seq', 'ลำดับ'], ['title', 'ชื่อเรื่อง'], ['organizer', 'ผู้จัด'], ['place', 'สถานที่'],
+        ['startDate', 'วันเริ่ม'], ['endDate', 'วันสิ้นสุด'], ['hours', 'ชั่วโมง'], ['folderId', 'ID โฟลเดอร์'],
+        ['createdBy', 'ผู้สร้าง'], ['createdAt', 'วันที่บันทึก']],
+    },
+    TRAINING_PEOPLE: {
+      sheet: 'อบรม_ผู้เข้าร่วม',
+      fields: [['trainingId', 'id อบรม'], ['email', 'อีเมลครู'], ['fileId', 'ID ไฟล์เกียรติบัตร'],
+        ['url', 'ลิงก์เกียรติบัตร'], ['visibility', 'การมองเห็น']],
+    },
+    STATS: { sheet: 'สถิติ', fields: [['date', 'วันที่'], ['type', 'ประเภท'], ['refId', 'id'], ['count', 'จำนวนครั้ง']] },
+    LOG: { sheet: 'ประวัติ', fields: [['at', 'เวลา'], ['email', 'อีเมล'], ['action', 'การกระทำ'], ['table', 'แท็บ'], ['refId', 'id']] },
+    GRADES: { sheet: 'ข้อมูล', external: true, fields: GRADE_RECORD_FIELDS },
+    GRADES_ENTRY: { sheet: 'กรอกใหม่', external: true, fields: GRADE_RECORD_FIELDS },
+    GRADES_CHECK: {
+      sheet: 'ตรวจสอบ', external: true,
+      fields: GRADE_RECORD_FIELDS.concat([['sum', 'ผลรวม'], ['diff', 'ส่วนต่าง']]),
+    },
+  },
+};
