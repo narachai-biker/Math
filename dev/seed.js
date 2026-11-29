@@ -85,6 +85,29 @@ function createPreviewServer() {
   const t3 = as('admin').api('trainings.create', tr('อบรมเชิงปฏิบัติการด้านคณิตศาสตร์', 'สสวท.', 'ออนไลน์', '2026-03-31', 6)).data;
   as('teacher').api('trainings.join', { trainingId: t3.id, visibility: 'สาธารณะ', upload: pdf });
   as('teacher').api('trainings.create', tr('การนิเทศห้องเรียน', 'กลุ่มบริหารวิชาการ', 'โรงเรียนบางปลาม้า', '2026-05-18', 3));
+  // ระยะ 2: ข่าว ปฏิทิน ลิงก์ รางวัล ผลงาน
+  const iso = (offset) => new Date(Date.now() + 7 * 3600e3 + offset * 86400e3).toISOString().slice(0, 10);
+  as('teacher').api('news.save', { title: 'รับสมัครนักเรียนแข่งขันคณิตศาสตร์ระดับเขตพื้นที่', body: 'นักเรียนที่สนใจติดต่อครูสมศรี\nภายในวันศุกร์นี้',
+    category: 'แข่งขัน', visibility: 'สาธารณะ' });
+  as('teacher2').api('news.save', { title: 'ทุนการศึกษาสำหรับนักเรียนเรียนดีวิชาคณิตศาสตร์', body: 'รายละเอียดทุน…', category: 'ทุน', visibility: 'สาธารณะ' });
+  as('admin').api('news.save', { title: 'กิจกรรมสัปดาห์วิทยาศาสตร์และคณิตศาสตร์ 2569', body: 'ขอเชิญชวนนักเรียนทุกระดับชั้นร่วมกิจกรรม', category: 'กิจกรรม',
+    visibility: 'สาธารณะ', pinned: true, pinnedUntil: iso(30) });
+  as('admin').api('news.save', { title: 'ประชุมกลุ่มสาระประจำเดือน', body: 'วันพุธ 15.30 น.', category: 'ประกาศ', visibility: 'เฉพาะครู' });
+  as('teacher').api('events.save', { title: 'สอบกลางภาค', type: 'สอบ', startDate: iso(3), endDate: iso(5), time: '08:30–12:00', place: 'อาคาร 2', visibility: 'สาธารณะ' });
+  as('teacher2').api('events.save', { title: 'ส่งแผนการจัดการเรียนรู้', type: 'ส่งงาน', startDate: iso(7), visibility: 'เฉพาะครู' });
+  as('admin').api('events.save', { title: 'แข่งขันคณิตคิดเร็ว', type: 'แข่งขัน', startDate: iso(12), place: 'หอประชุม', visibility: 'สาธารณะ' });
+  as('admin').api('events.save', { title: 'ประชุมกลุ่มสาระ', type: 'ประชุม', startDate: iso(1), time: '15:30', visibility: 'เฉพาะครู' });
+  S.dbInsertMany('LINKS', [
+    { name: 'เว็บโรงเรียน', icon: '🏫', url: 'https://www.smschool.ac.th', order: 1, visibility: 'สาธารณะ' },
+    { name: 'สสวท.', icon: '📐', url: 'https://www.ipst.ac.th', order: 2, visibility: 'สาธารณะ' },
+  ]);
+  if (S.ROUTES['awards.save']) {
+    as('teacher').api('awards.save', { title: 'เหรียญทอง', competition: 'การแข่งขันคณิตศาสตร์ ม.ต้น', organizer: 'สพม.สุพรรณบุรี', level: 'เขตพื้นที่',
+      recipientType: 'นักเรียน', recipients: 'ด.ช.สมชาย ใจดี, ด.ญ.สมหญิง รักเรียน', grade: 'ม.3', advisors: [EMAILS.teacher], date: iso(-20),
+      url: 'https://cert.example.org/a1', visibility: 'สาธารณะ' });
+    as('admin').api('works.save', { title: 'สื่อ GeoGebra เรื่องฟังก์ชันกำลังสอง', type: 'สื่อการสอน', description: 'ใช้สอน ม.4', year: 2569,
+      url: 'https://www.geogebra.org/', visibility: 'สาธารณะ' });
+  }
   S.__setEmail('');
   return { S, EMAILS };
 }

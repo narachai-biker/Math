@@ -242,3 +242,67 @@ async function runCerts(browser, base, out, problems) {
 }
 
 module.exports.runCerts = runCerts;
+
+async function runPr(browser, base, out, problems) {
+  const check = (cond, msg) => { if (!cond) problems.push('pr flow: ' + msg); else console.log('✓ ' + msg); };
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const open = async (page, as) => {
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => problems.push('pr flow pageerror: ' + e.message));
+    await p.goto(`${base}/?page=${page}&as=${as}`);
+    await p.waitForSelector('body[data-ready]', { state: 'attached' });
+    return p;
+  };
+  // ครูเขียนข่าว
+  let p = await open('news', 'teacher');
+  await p.click('.page-title >> text=+ เขียนข่าว');
+  await p.waitForTimeout(200);
+  check(await p.locator('.modal >> text=ปักหมุดข่าวด่วน').count() === 0, 'ครูไม่เห็นตัวเลือกปักหมุด');
+  await p.fill('.modal input[placeholder="หัวข้อข่าว"]', 'ข่าวทดสอบจากครู');
+  await p.fill('.modal textarea', 'เนื้อหาข่าวทดสอบ');
+  await p.click('.modal button[type=submit]');
+  await p.waitForSelector('.news-detail', { timeout: 10000 });
+  check((await p.locator('.news-detail h1').innerText()) === 'ข่าวทดสอบจากครู', 'บันทึกข่าวแล้วเปิดหน้าอ่านข่าว');
+  await p.close();
+  // แอดมินปักหมุด
+  p = await open('news', 'admin');
+  await p.locator('article', { hasText: 'ข่าวทดสอบจากครู' }).click();
+  await p.waitForSelector('.news-detail');
+  await p.click('text=✎ แก้ไข');
+  await p.waitForTimeout(200);
+  await p.check('.modal .check input[type=checkbox]');
+  await p.click('.modal button[type=submit]');
+  await p.waitForSelector('.toast.ok', { state: 'attached', timeout: 10000 });
+  await p.close();
+  p = await open('home', 'public');
+  await p.waitForTimeout(500);
+  check(await p.locator('.slider .slide').count() === 3, 'สไลด์หน้าแรกมีแบนเนอร์ + ข่าวปักหมุด 2 เรื่อง');
+  check(await p.locator('.links-row .link-tile').count() === 2, 'แถวลิงก์ระบบแสดง 2 ลิงก์');
+  check(!(await p.locator('main').innerText()).includes('ประชุมกลุ่มสาระประจำเดือน'), 'บุคคลทั่วไปไม่เห็นข่าวเฉพาะครู');
+  await p.screenshot({ path: `${out}/flow-home-pr.png`, fullPage: true });
+  await p.close();
+  // ครูเพิ่มกิจกรรม 2 วัน
+  p = await open('calendar', 'teacher');
+  await p.click('.page-title >> text=+ เพิ่มกิจกรรม');
+  await p.waitForTimeout(200);
+  const d = new Date();
+  const iso = (k) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(k).padStart(2, '0')}`;
+  await p.fill('.modal input[placeholder^="เช่น สอบกลางภาค"]', 'กิจกรรมสองวันทดสอบ');
+  await p.fill('.modal input[type=date] >> nth=0', iso(10));
+  await p.fill('.modal input[type=date] >> nth=1', iso(11));
+  await p.click('.modal button[type=submit]');
+  await p.waitForSelector('.toast.ok', { state: 'attached', timeout: 10000 });
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  await p.waitForTimeout(500);
+  check(await p.locator('.event-chip', { hasText: 'กิจกรรมสองวันทดสอบ' }).count() === 2, 'กิจกรรม 2 วันแสดงในปฏิทินทั้ง 2 วัน');
+  await p.screenshot({ path: `${out}/flow-calendar.png`, fullPage: true });
+  await p.close();
+  p = await open('calendar', 'public');
+  await p.locator('.event-chip').first().click();
+  await p.waitForTimeout(200);
+  check(await p.locator('.modal >> text=✎ แก้ไข').count() === 0, 'บุคคลทั่วไปไม่เห็นปุ่มแก้ไขกิจกรรม');
+  await p.close();
+  await ctx.close();
+}
+
+module.exports.runPr = runPr;

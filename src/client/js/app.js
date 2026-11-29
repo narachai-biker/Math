@@ -3,8 +3,11 @@ var APP = { user: null, settings: {}, categories: [], page: 'home', params: {} }
 
 var NAV = [
   { page: 'home', label: 'หน้าแรก' },
+  { label: 'ประชาสัมพันธ์', items: [
+    { page: 'news', label: 'ข่าวสาร' }, { page: 'calendar', label: 'ปฏิทินกิจกรรม' }, { page: 'gallery', label: 'แกลเลอรี' }] },
   { page: 'docs', label: 'คลังเอกสาร' },
-  { page: 'trainings', label: 'อบรม/เกียรติบัตร' },
+  { label: 'ผลงาน/รางวัล', items: [
+    { page: 'works', label: 'ผลงานครู' }, { page: 'awards', label: 'รางวัล' }, { page: 'trainings', label: 'อบรม/เกียรติบัตร' }] },
   { page: 'achievement', label: 'ผลสัมฤทธิ์' },
   { page: 'staff', label: 'บุคลากร' },
   { page: 'my', label: 'งานของฉัน', role: 'teacher' },
@@ -26,14 +29,46 @@ function newWindowUrl() {
   return base ? base + (base.indexOf('?') >= 0 ? '&' : '?') + 'page=' + APP.page : '';
 }
 
-function navLinks() {
+/** เมนูแบบแบน (ใช้ในส่วนท้าย) */
+function navFlat() {
+  var out = [];
+  NAV.filter(navAllowed).forEach(function (n) { (n.items || [n]).forEach(function (i) { out.push(i); }); });
+  return out;
+}
+
+function navLink(item) {
+  return h('a', {
+    href: '#', class: APP.page === item.page ? 'active' : '',
+    onclick: function (e) { e.preventDefault(); go(item.page); },
+  }, item.label);
+}
+
+/** drawer=true: เมนูมือถือ แสดงกลุ่มเป็นหัวข้อ + รายการย่อย */
+function navLinks(drawer) {
   return h('nav', { class: 'nav', 'aria-label': 'เมนูหลัก' }, NAV.filter(navAllowed).map(function (item) {
-    return h('a', {
-      href: '#', class: APP.page === item.page ? 'active' : '',
-      onclick: function (e) { e.preventDefault(); go(item.page); },
-    }, item.label);
+    if (!item.items) return navLink(item);
+    var active = item.items.some(function (i) { return i.page === APP.page; });
+    if (drawer) {
+      return h('div', { class: 'nav-group-flat' }, h('div', { class: 'nav-group-title' }, item.label), item.items.map(navLink));
+    }
+    var wrap = h('div', { class: 'nav-group' });
+    var btn = h('button', { type: 'button', class: 'nav-group-btn' + (active ? ' active' : ''), 'aria-haspopup': 'true', 'aria-expanded': 'false',
+      onclick: function (e) {
+        e.stopPropagation();
+        var open = !wrap.classList.contains('open');
+        document.querySelectorAll('.nav-group.open').forEach(function (g) { g.classList.remove('open'); });
+        wrap.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', String(open));
+      } }, item.label + ' ▾');
+    wrap.appendChild(btn);
+    wrap.appendChild(h('div', { class: 'nav-menu', role: 'menu' }, item.items.map(navLink)));
+    return wrap;
   }));
 }
+
+document.addEventListener('click', function () {
+  document.querySelectorAll('.nav-group.open').forEach(function (g) { g.classList.remove('open'); });
+});
 
 function searchBox() {
   var input = h('input', { type: 'search', placeholder: 'ค้นหาเอกสาร/การอบรม…', 'aria-label': 'ค้นหา' });
@@ -62,7 +97,7 @@ function renderTopbar() {
         h('span', null, 'โรงเรียนบางปลาม้า "สูงสุมารผดุงวิทย์"'))),
     navLinks(), searchBox(), userChip(),
     h('button', { class: 'menu-btn', 'aria-label': 'เมนู', onclick: function () { bar.classList.toggle('open'); } }, '☰')));
-  bar.appendChild(h('div', { class: 'drawer' }, navLinks(), searchBox(), userChip()));
+  bar.appendChild(h('div', { class: 'drawer' }, navLinks(true), searchBox(), userChip()));
   return bar;
 }
 
@@ -80,7 +115,7 @@ function renderFooter() {
   return h('footer', { class: 'site' }, h('div', { class: 'footer-inner' },
     h('div', null, h('b', null, 'กลุ่มสาระการเรียนรู้คณิตศาสตร์'),
       h('span', { class: 'muted' }, 'คิดอย่างเป็นระบบ · แก้ปัญหาอย่างสร้างสรรค์ · พัฒนาสู่ความเป็นเลิศ')),
-    h('div', null, h('b', null, 'เมนู'), NAV.filter(navAllowed).map(function (n) {
+    h('div', null, h('b', null, 'เมนู'), navFlat().map(function (n) {
       return h('a', { href: '#', onclick: function (e) { e.preventDefault(); go(n.page); } }, n.label);
     })),
     h('div', null, h('b', null, 'ลิงก์'),
@@ -97,6 +132,16 @@ function openQuickAdd() {
     };
   };
   m = openModal('บันทึกงานของฉัน', h('div', { class: 'sheet-list' },
+    h('button', { onclick: pick('openNewsForm') }, h('span', { class: 'ico' }, '📰'),
+      h('span', null, h('b', null, 'เขียนข่าว/ประกาศ'), h('br'), h('span', { class: 'small muted' }, 'ข่าวกิจกรรม แข่งขัน ทุน ประกาศ'))),
+    h('button', { onclick: pick('openEventForm') }, h('span', { class: 'ico' }, '📅'),
+      h('span', null, h('b', null, 'เพิ่มกิจกรรมในปฏิทิน'), h('br'), h('span', { class: 'small muted' }, 'วันสอบ วันแข่งขัน วันส่งงาน'))),
+    h('button', { onclick: pick('openAlbumForm') }, h('span', { class: 'ico' }, '🖼️'),
+      h('span', null, h('b', null, 'สร้างอัลบั้มภาพ'), h('br'), h('span', { class: 'small muted' }, 'ลิงก์โฟลเดอร์ Drive หรืออัปโหลดรูป'))),
+    h('button', { onclick: pick('openAwardForm') }, h('span', { class: 'ico' }, '🏆'),
+      h('span', null, h('b', null, 'บันทึกรางวัล'), h('br'), h('span', { class: 'small muted' }, 'รางวัลของนักเรียนหรือครู'))),
+    h('button', { onclick: pick('openWorkForm') }, h('span', { class: 'ico' }, '💡'),
+      h('span', null, h('b', null, 'บันทึกผลงาน/นวัตกรรม'), h('br'), h('span', { class: 'small muted' }, 'สื่อ นวัตกรรม วิจัยในชั้นเรียน'))),
     h('button', { onclick: pick('openTrainingForm') }, h('span', { class: 'ico' }, '🎓'),
       h('span', null, h('b', null, 'บันทึกการอบรม / เกียรติบัตร'), h('br'), h('span', { class: 'small muted' }, 'ถ่ายรูปเกียรติบัตรแล้วกรอกรายละเอียด'))),
     h('button', { onclick: pick('openGradeForm') }, h('span', { class: 'ico' }, '📊'),

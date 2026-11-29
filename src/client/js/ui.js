@@ -188,3 +188,26 @@ function busy(btn, text, promise) {
   btn.textContent = text;
   return promise.finally(function () { btn.disabled = false; btn.textContent = old; });
 }
+
+/** ย่อรูปให้ด้านยาวไม่เกิน maxSide แล้วแปลงเป็น JPEG → {name, mimeType, base64} */
+function resizeImage(file, maxSide, quality) {
+  return new Promise(function (resolve, reject) {
+    if (!file) return reject(new Error('ไม่พบไฟล์'));
+    if (!/^image\//.test(file.type)) return reject(new Error('กรุณาเลือกไฟล์รูปภาพ'));
+    if (file.size > MAX_UPLOAD_BYTES) return reject(new Error('ไฟล์ใหญ่เกิน 20 MB'));
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      var data = canvas.toDataURL('image/jpeg', quality || 0.85);
+      resolve({ name: String(file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', mimeType: 'image/jpeg', base64: data.slice(data.indexOf(',') + 1) });
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('อ่านรูปไม่สำเร็จ')); };
+    img.src = url;
+  });
+}

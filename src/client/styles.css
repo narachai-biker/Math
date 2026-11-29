@@ -337,3 +337,88 @@ span.staff-photo { display: grid; place-content: center; background: linear-grad
 }
 .profile-info > .btn { align-self: flex-start; }
 @media (max-width: 640px) { .profile-info > .btn { align-self: center; } }
+
+/* ===== เมนูกลุ่ม (dropdown) ===== */
+.nav-group { position: relative; }
+.nav-group-btn { border: 0; background: transparent; padding: 8px 8px; border-radius: 10px; cursor: pointer; font-size: .92rem; white-space: nowrap; color: var(--ink); }
+.nav-group-btn:hover { background: var(--mint-100); }
+.nav-group-btn.active { color: var(--orange-dark); font-weight: 500; }
+.nav-menu {
+  display: none; position: absolute; top: 100%; left: 0; z-index: 40; min-width: 190px;
+  background: #fff; border-radius: 12px; box-shadow: var(--shadow-lg); padding: 6px; flex-direction: column;
+}
+.nav-group.open .nav-menu, .nav-group:focus-within .nav-menu { display: flex; }
+@media (hover: hover) { .nav-group:hover .nav-menu { display: flex; } }
+.nav-menu a { display: block; padding: 8px 12px; }
+.nav-group-flat { display: flex; flex-direction: column; }
+.nav-group-title { font-size: .78rem; color: var(--muted); padding: 8px 12px 2px; }
+.nav-group-flat a { padding-left: 24px; }
+
+/* ===== ข่าว ===== */
+.grid-news { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.news-card { padding: 0; overflow: hidden; }
+.news-card > .title, .news-card > .meta { padding: 0 16px; }
+.news-card > .meta { padding-bottom: 14px; }
+.news-cover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--mint-100); }
+.news-cover.placeholder { display: grid; place-content: center; font-size: 40px; }
+.news-card .badge { border-radius: 0 0 0 10px; }
+.news-card .title { padding-right: 16px !important; margin-top: 4px; }
+.news-detail-cover { width: 100%; max-height: 460px; object-fit: cover; border-radius: 12px; margin-bottom: 12px; }
+.news-body { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 12px; line-height: 1.8; }
+.news-detail { max-width: 860px; }
+
+/* ===== ปฏิทิน ===== */
+.cal-nav { display: flex; align-items: center; gap: 6px; }
+.cal-title { min-width: 150px; text-align: center; color: var(--teal-dark); }
+.cal-card { padding: 8px; overflow-x: auto; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; min-width: 320px; }
+.cal-head { text-align: center; font-size: .8rem; color: var(--muted); padding: 4px 0; }
+.cal-cell { min-height: 92px; border: 1px solid var(--line); border-radius: 8px; padding: 4px; display: flex; flex-direction: column; gap: 3px; min-width: 0; cursor: default; }
+.cal-cell.empty { border: 0; }
+.cal-cell.today { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
+.cal-day { font-size: .8rem; color: var(--muted); }
+.event-chip {
+  display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid; background: var(--mint-50);
+  border-radius: 4px; padding: 2px 4px; font-size: .72rem; line-height: 1.3; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink);
+}
+.event-type { font-weight: 600; }
+.event-row { cursor: pointer; display: grid; gap: 4px; }
+.event-date { font-size: .85rem; color: var(--teal-dark); font-weight: 500; }
+@media (max-width: 560px) {
+  .cal-cell { min-height: 64px; padding: 2px; }
+  .event-type { display: none; }
+  .event-chip { font-size: .65rem; padding: 1px 3px; }
+}
+
+/* ===== สไลด์หน้าแรก ===== */
+.slider { position: relative; overflow: hidden; border-radius: 18px; box-shadow: var(--shadow); touch-action: pan-y; }
+.slider-track { display: flex; transition: transform .45s ease; }
+.slide { flex: 0 0 100%; min-width: 0; }
+.slide .hero { box-shadow: none; border-radius: 0; }
+.slide-news { display: block; position: relative; aspect-ratio: 16 / 9; background: linear-gradient(120deg, var(--teal-dark), var(--teal)); color: #fff; text-decoration: none; }
+.slide-news img { width: 100%; height: 100%; object-fit: cover; }
+.slide-caption { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 22px 28px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
+  background: linear-gradient(transparent, rgba(5, 40, 36, .8)); }
+.slide-caption b { font-size: clamp(1.1rem, 3.4vw, 1.8rem); line-height: 1.3; text-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.slide-caption .tag { background: rgba(255,255,255,.9); }
+.slider-arrow { position: absolute; top: 50%; transform: translateY(-50%); border: 0; width: 38px; height: 38px; border-radius: 50%;
+  background: rgba(255,255,255,.85); font-size: 22px; cursor: pointer; color: var(--teal-dark); }
+.slider-arrow.prev { left: 10px; } .slider-arrow.next { right: 10px; }
+.slider-dots { position: absolute; bottom: 8px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; }
+.slider-dots button { width: 9px; height: 9px; border-radius: 50%; border: 0; background: rgba(255,255,255,.6); cursor: pointer; padding: 0; }
+.slider-dots button.active { background: var(--orange); width: 22px; border-radius: 6px; }
+
+/* ===== ลิงก์ระบบ / กิจกรรมที่จะถึง ===== */
+.links-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.link-tile { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; padding: 10px 14px; box-shadow: var(--shadow);
+  text-decoration: none; color: var(--ink); font-size: .9rem; }
+.link-tile:hover { box-shadow: var(--shadow-lg); }
+.link-icon { font-size: 20px; }
+.home-two { align-items: start; }
+.upcoming { padding: 6px; }
+.upcoming-row { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; border: 0; background: transparent; padding: 10px; border-radius: 10px; cursor: pointer; }
+.upcoming-row:hover { background: var(--mint-50); }
+.upcoming-row + .upcoming-row { border-top: 1px solid var(--line); }
+.upcoming-date { flex: none; min-width: 64px; font-weight: 600; color: var(--teal-dark); font-size: .9rem; }
+.news-cover.placeholder { aspect-ratio: auto; height: 72px; font-size: 28px; background: linear-gradient(120deg, var(--mint-100), var(--mint-200)); }
