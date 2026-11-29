@@ -312,3 +312,7 @@ span.staff-photo { display: grid; place-content: center; background: linear-grad
 .profile-photo-row { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
 .check { display: flex; align-items: center; gap: 8px; font-weight: 400 !important; padding: 4px 0; }
 .check input { width: 18px; height: 18px; accent-color: var(--teal); }
+.folder-link { display: inline-block; margin-top: 8px; color: var(--teal-dark); text-decoration: none; }
+.folder-link:hover { text-decoration: underline; }
+/* มือถือ: แจ้งเตือนขึ้นด้านบน ไม่บังช่องกรอกในฟอร์มด้านล่าง */
+@media (max-width: 560px) { .toasts { top: 12px; bottom: auto; } }

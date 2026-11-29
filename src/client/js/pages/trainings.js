@@ -15,7 +15,35 @@ function trainingCard(t, ctx) {
       return h('span', { class: 'person' }, p.url
         ? h('a', { href: '#', title: 'เปิดเกียรติบัตร', onclick: function (e) { e.preventDefault(); openFile('cert', t.id, p.key); } }, inner, ' 📎')
         : inner);
-    })));
+    })),
+    t.folderUrl ? h('a', { class: 'folder-link small', href: t.folderUrl, target: '_blank', rel: 'noopener' }, '📁 เปิดโฟลเดอร์เกียรติบัตร') : null);
+}
+
+/** เลือกแนบเกียรติบัตรเป็นไฟล์ หรือวางลิงก์ที่ผู้จัดส่งมา */
+function certSourceField() {
+  var mode = 'upload';
+  var picker = filePicker('application/pdf,image/*', 'แตะเพื่อถ่ายรูปหรือเลือกไฟล์เกียรติบัตร');
+  var link = h('input', { class: 'input', type: 'url', placeholder: 'https://… (ลิงก์เกียรติบัตรจากผู้จัด)', 'aria-label': 'ลิงก์เกียรติบัตร' });
+  var box = h('div');
+  var draw = function () {
+    clear(box).appendChild(segmented([{ value: 'upload', label: '📎 อัปโหลดไฟล์' }, { value: 'link', label: '🔗 วางลิงก์' }], mode,
+      function (v) { mode = v; draw(); }));
+    box.appendChild(h('div', { style: { marginTop: '8px' } }, mode === 'upload' ? picker.el : link));
+  };
+  draw();
+  return {
+    el: box,
+    /** คืน Promise ของ {upload} หรือ {url}; reject ถ้ายังไม่ได้แนบ */
+    value: function () {
+      if (mode === 'link') {
+        var u = link.value.trim();
+        if (!/^https:\/\//i.test(u)) return Promise.reject(new Error('กรุณาวางลิงก์ที่ขึ้นต้นด้วย https://'));
+        return Promise.resolve({ url: u });
+      }
+      if (!picker.file()) return Promise.reject(new Error('กรุณาแนบเกียรติบัตรหรือวางลิงก์'));
+      return fileToUpload(picker.file()).then(function (up) { return { upload: up }; });
+    },
+  };
 }
 
 function joinedBy(t, email) {
@@ -38,15 +66,14 @@ function openTrainingForm() {
       function (v) { vis = v; drawVis(); }));
   };
   drawVis();
-  var picker = filePicker('application/pdf,image/*', 'แตะเพื่อถ่ายรูปหรือเลือกไฟล์เกียรติบัตร');
+  var cert = certSourceField();
   var submit = h('button', { class: 'btn btn-accent', type: 'submit' }, 'บันทึก');
   var m;
   var form = h('form', { onsubmit: function (e) {
     e.preventDefault();
-    if (!picker.file()) { toast('กรุณาแนบเกียรติบัตร', 'error'); return; }
-    var job = fileToUpload(picker.file()).then(function (u) {
-      return callApi('trainings.create', { title: title.value.trim(), organizer: organizer.value.trim(), place: place.value.trim(),
-        startDate: start.value, endDate: end.value || start.value, hours: Number(hours.value) || 0, visibility: vis, upload: u });
+    var job = cert.value().then(function (src) {
+      return callApi('trainings.create', Object.assign({ title: title.value.trim(), organizer: organizer.value.trim(), place: place.value.trim(),
+        startDate: start.value, endDate: end.value || start.value, hours: Number(hours.value) || 0, visibility: vis }, src));
     });
     busy(submit, 'กำลังอัปโหลด…', job.then(function () {
       m.close();
@@ -56,7 +83,7 @@ function openTrainingForm() {
   } },
     field('ชื่อเรื่อง', title), field('หน่วยงานผู้จัด', organizer), field('สถานที่', place),
     h('div', { class: 'row-2' }, field('วันเริ่ม', start), field('วันสิ้นสุด', end)),
-    field('จำนวนชั่วโมง', hours), field('เกียรติบัตร', picker.el), field('ใครเห็นเกียรติบัตรได้', visSeg),
+    field('จำนวนชั่วโมง', hours), field('เกียรติบัตร', cert.el), field('ใครเห็นเกียรติบัตรได้', visSeg),
     h('div', { class: 'notice small', style: { marginBottom: '12px' } }, 'ถ้าเพื่อนครูไปอบรมเรื่องเดียวกันและบันทึกไว้แล้ว ให้กด "ฉันเข้าร่วมด้วย" ที่รายการนั้นแทน ไม่ต้องสร้างใหม่'),
     h('div', { class: 'card-actions' }, submit));
   m = openModal('บันทึกการอบรม / เกียรติบัตร', form);
@@ -111,19 +138,18 @@ function openJoinForm(t) {
       function (v) { vis = v; drawVis(); }));
   };
   drawVis();
-  var picker = filePicker('application/pdf,image/*', 'แตะเพื่อถ่ายรูปหรือเลือกไฟล์เกียรติบัตร');
+  var cert = certSourceField();
   var submit = h('button', { class: 'btn btn-accent', type: 'submit' }, 'บันทึก');
   var m;
   var form = h('form', { onsubmit: function (e) {
     e.preventDefault();
-    if (!picker.file()) { toast('กรุณาแนบเกียรติบัตร', 'error'); return; }
-    busy(submit, 'กำลังอัปโหลด…', fileToUpload(picker.file()).then(function (u) {
-      return callApi('trainings.join', { trainingId: t.id, visibility: vis, upload: u });
+    busy(submit, 'กำลังบันทึก…', cert.value().then(function (src) {
+      return callApi('trainings.join', Object.assign({ trainingId: t.id, visibility: vis }, src));
     }).then(function () { m.close(); toast('บันทึกแล้ว', 'ok'); refresh(); })
       .catch(function (err) { toast(err.message, 'error'); }));
   } },
     h('p', null, h('b', null, t.title), h('br'), h('span', { class: 'small muted' }, dateRange(t))),
-    field('เกียรติบัตรของฉัน', picker.el), field('ใครเห็นเกียรติบัตรได้', visSeg),
+    field('เกียรติบัตรของฉัน', cert.el), field('ใครเห็นเกียรติบัตรได้', visSeg),
     h('div', { class: 'card-actions' }, submit));
   m = openModal('ฉันเข้าร่วมด้วย', form);
 }

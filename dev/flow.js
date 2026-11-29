@@ -207,3 +207,38 @@ async function runStaff(browser, base, out, problems) {
 }
 
 module.exports.runStaff = runStaff;
+
+async function runCerts(browser, base, out, problems) {
+  const check = (cond, msg) => { if (!cond) problems.push('certs flow: ' + msg); else console.log('✓ ' + msg); };
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => problems.push('certs flow pageerror: ' + e.message));
+  await p.goto(`${base}/?page=trainings&as=teacher2`);
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  const card = p.locator('article', { hasText: 'อบรมเชิงปฏิบัติการด้านคณิตศาสตร์' });
+  check(await card.locator('a.folder-link').count() === 1, 'ครูเห็นปุ่มเปิดโฟลเดอร์เกียรติบัตร');
+  await card.locator('text=ฉันเข้าร่วมด้วย').click();
+  await p.waitForTimeout(200);
+  await p.click('.modal .seg >> text=วางลิงก์');
+  await p.fill('.modal input[type=url]', 'http://not-secure.example/c');
+  await p.click('.modal button[type=submit]');
+  await p.waitForSelector('.toast.error', { state: 'attached', timeout: 5000 });
+  check((await p.locator('.toast.error').last().innerText()).includes('https://'), 'ลิงก์ที่ไม่ใช่ https ถูกปฏิเสธ');
+  await p.fill('.modal input[type=url]', 'https://certificate.example.org/c/999');
+  await p.screenshot({ path: `${out}/flow-cert-link.png` });
+  await p.click('.modal button[type=submit]');
+  await p.waitForSelector('.toast.ok', { state: 'attached', timeout: 10000 });
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  await p.waitForTimeout(500);
+  const people = await p.locator('article', { hasText: 'อบรมเชิงปฏิบัติการด้านคณิตศาสตร์' }).locator('.person').allInnerTexts();
+  check(people.some((t) => t.includes('ครูวิชัย') && t.includes('📎')), 'ชื่อครูที่แนบลิงก์ขึ้นพร้อมไอคอนเกียรติบัตร');
+  await p.close();
+  const pub = await ctx.newPage();
+  await pub.goto(`${base}/?page=trainings&as=public`);
+  await pub.waitForSelector('body[data-ready]', { state: 'attached' });
+  check(await pub.locator('a.folder-link').count() === 0, 'บุคคลทั่วไปไม่เห็นปุ่มเปิดโฟลเดอร์');
+  await pub.close();
+  await ctx.close();
+}
+
+module.exports.runCerts = runCerts;

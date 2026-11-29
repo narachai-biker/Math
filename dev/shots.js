@@ -44,6 +44,7 @@ async function main() {
       const which = args.flow || 'all';
       if (which === 'all' || which === 'basic') await flow.run(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'grades') await flow.runGrades(browser, `http://localhost:${PORT}`, OUT, problems);
+      if (which === 'all' || which === 'certs') await flow.runCerts(browser, `http://localhost:${PORT}`, OUT, problems);
       if ((which === 'all' || which === 'staff') && flow.runStaff) await flow.runStaff(browser, `http://localhost:${PORT}`, OUT, problems);
     } else {
       await checkHeader(browser, problems);

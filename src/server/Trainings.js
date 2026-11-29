@@ -72,7 +72,9 @@ function apiListTrainings(user, p) {
         return { email: user.isTeacher ? normEmail_(pp.email) : '', key: staffKey_(pp.email), name: pp.name,
           url: canView(user, pp) && pp.url ? pp.url : null };
       }),
-    }, user.isTeacher ? {} : { createdBy: '', folderId: '' });
+    }, user.isTeacher
+      ? { folderUrl: t.folderId ? 'https://drive.google.com/drive/folders/' + t.folderId : '' }
+      : { createdBy: '', folderId: '' });
   });
   var out = { items: items, years: years, yearType: yearType };
   if (user.isTeacher) {
@@ -104,11 +106,27 @@ function samePerson_(t, email) {
   return function (pp) { return String(pp.trainingId) === String(t.id) && normEmail_(pp.email) === email; };
 }
 
-function joinTraining_(user, t, visibility, upload) {
+/** เกียรติบัตรเป็นไฟล์ (upload) หรือลิงก์ https (url) อย่างใดอย่างหนึ่ง */
+function certSource_(p) {
+  if (p.upload) {
+    validateUpload(p.upload);
+    return { upload: p.upload };
+  }
+  var url = cleanUrl_(p.url);
+  if (!url) throw new Error('กรุณาแนบเกียรติบัตรหรือวางลิงก์');
+  return { url: url };
+}
+
+function joinTraining_(user, t, visibility, src) {
   var vis = cleanVisibility_(visibility);
-  // งาน Drive (ช้า) ทำนอกล็อก
-  var saved = saveCertificate_(user, t, upload);
-  applySharing(saved.fileId, vis);
+  var saved;
+  if (src.url) {
+    saved = { fileId: '', url: src.url }; // ลิงก์จากผู้จัด: ไม่สร้างไฟล์ใน Drive
+  } else {
+    // งาน Drive (ช้า) ทำนอกล็อก
+    saved = saveCertificate_(user, t, src.upload);
+    applySharing(saved.fileId, vis);
+  }
   var old = dbList('TRAINING_PEOPLE').filter(samePerson_(t, user.email));
   var row = withLock(function () {
     dbDeleteWhere('TRAINING_PEOPLE', samePerson_(t, user.email));
@@ -128,8 +146,7 @@ function apiCreateTraining(user, p) {
   var start = parseIsoDate(p.startDate);
   var end = parseIsoDate(p.endDate) || start;
   checkDates_(start, end);
-  if (!p.upload) throw new Error('กรุณาแนบเกียรติบัตร');
-  validateUpload(p.upload);
+  var src = certSource_(p);
   var parent = ensureFolderPath([CERT_FOLDER]);
   // ล็อกเฉพาะช่วงจองเลขลำดับ + สร้างโฟลเดอร์ + เพิ่มแถว
   var t = withLock(function () {
@@ -148,7 +165,7 @@ function apiCreateTraining(user, p) {
     });
   });
   try {
-    joinTraining_(user, t, p.visibility, p.upload);
+    joinTraining_(user, t, p.visibility, src);
   } catch (e) {
     dbDelete('TRAININGS', t.id); // ไม่ทิ้งรายการที่ไม่มีผู้เข้าร่วม
     throw e;
@@ -159,9 +176,7 @@ function apiCreateTraining(user, p) {
 
 function apiJoinTraining(user, p) {
   var t = findTraining_(p.trainingId);
-  if (!p.upload) throw new Error('กรุณาแนบเกียรติบัตร');
-  validateUpload(p.upload);
-  var r = joinTraining_(user, t, p.visibility, p.upload);
+  var r = joinTraining_(user, t, p.visibility, certSource_(p));
   logAction(user, 'update', 'TRAINING_PEOPLE', t.id);
   return r;
 }
