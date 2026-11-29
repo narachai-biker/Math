@@ -20,13 +20,21 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+/** ลิงก์แชร์ของ Drive (…/file/d/ID/view, open?id=, uc?id=) → ลิงก์ภาพโดยตรง ลิงก์อื่นคงเดิม */
+function imageUrl_(url) {
+  var s = String(url || '').trim();
+  if (!/^https:\/\/drive\.google\.com\//.test(s) || /\/thumbnail\?/.test(s)) return s;
+  var m = s.match(/\/file\/d\/([A-Za-z0-9_-]+)/) || s.match(/[?&]id=([A-Za-z0-9_-]+)/);
+  return m ? thumbUrl_(m[1], 2000) : s;
+}
+
 function apiBootstrap(user) {
   var url = getSetting('WEB_APP_URL');
   if (!url) { try { url = ScriptApp.getService().getUrl(); } catch (e) { url = ''; } }
   return {
     user: user,
     settings: {
-      bannerUrl: getSetting('BANNER_URL'),
+      bannerUrl: imageUrl_(getSetting('BANNER_URL')),
       webAppUrl: url,
       calendarId: getSetting('CALENDAR_ID'),
       currentYear: Number(getSetting('CURRENT_ACADEMIC_YEAR')) || academicYearOf(new Date()),
