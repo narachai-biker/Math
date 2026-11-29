@@ -6,6 +6,7 @@ var NAV = [
   { page: 'docs', label: 'คลังเอกสาร' },
   { page: 'trainings', label: 'อบรม/เกียรติบัตร' },
   { page: 'achievement', label: 'ผลสัมฤทธิ์' },
+  { page: 'staff', label: 'บุคลากร' },
   { page: 'my', label: 'งานของฉัน', role: 'teacher' },
   { page: 'admin', label: 'ผู้ดูแล', role: 'admin' },
 ];

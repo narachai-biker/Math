@@ -3,7 +3,7 @@
  * - doGet: ส่งหน้า Index (ฝังใน Google Sites ได้)
  * - api(action, payload): ทางเดียวที่หน้าเว็บเรียกผ่าน google.script.run ตรวจสิทธิ์ที่ฝั่งเซิร์ฟเวอร์ทุกครั้ง
  */
-var PAGES = ['home', 'docs', 'trainings', 'achievement', 'my', 'admin'];
+var PAGES = ['home', 'docs', 'trainings', 'achievement', 'staff', 'my', 'admin'];
 var AUTH_ERROR = 'กรุณาเข้าสู่ระบบด้วยบัญชี @smschool.ac.th ที่ได้รับสิทธิ์';
 
 function doGet(e) {

@@ -54,6 +54,12 @@ function createPreviewServer() {
   S.setSetting('BANNER_URL', '/assets/banner.webp');
   S.setSetting('WEB_APP_URL', 'http://localhost:5173/');
   S.dbInsertMany('GRADES', gradeRows);
+  S.dbInsertMany('STAFF', [
+    { email: EMAILS.admin, name: 'ผู้ดูแลระบบ', position: 'ครูชำนาญการพิเศษ', deptRole: 'หัวหน้ากลุ่มสาระ', schoolDuties: 'งานวิชาการ, งานสารสนเทศ',
+      subjects: 'ค31101, ค32201', phone: '081-000-0000', showPhone: false, showEmail: true, order: 1 },
+    { email: EMAILS.teacher, name: 'ครูสมศรี', position: 'ครูชำนาญการ', deptRole: 'งานวัดผล', schoolDuties: 'หัวหน้าระดับ ม.1',
+      subjects: 'ค21101, ค23101', line: 'somsri.math', showLine: true, order: 2 },
+  ]);
 
   const as = (who) => { S.__setEmail(EMAILS[who]); return S; };
   const doc = (title, category, grade, year, vis) => ({ title, category, subject: 'คณิตศาสตร์พื้นฐาน', grade, term: 1, year,

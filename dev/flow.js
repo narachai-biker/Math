@@ -101,6 +101,7 @@ async function runGrades(browser, base, out, problems) {
   // ครู A กรอก 2 ห้องในฟอร์มเดียว
   let p = await open('teacher');
   await p.click('.page-title >> text=+ กรอกผลสัมฤทธิ์');
+  await p.waitForTimeout(200); // ให้ฟอร์มเลื่อนโฟกัสช่องแรกเสร็จก่อน
   await p.fill('.modal input[list=subject-codes]', 'ค99999');
   await p.fill('.modal input[placeholder^="เช่น คณิตศาสตร์"]', 'วิชาทดสอบ');
   await p.selectOption('.modal select >> nth=1', 'ม.6');
@@ -136,6 +137,7 @@ async function runGrades(browser, base, out, problems) {
   check(await statusRows(p).count() === 2, 'ครูคนอื่นเห็นว่ามีข้อมูลแล้ว');
   check(await statusRows(p).first().locator('button[title="แก้ไข"]').count() === 0, 'ครูคนอื่นไม่เห็นปุ่มแก้ไข');
   await p.click('.page-title >> text=+ กรอกผลสัมฤทธิ์');
+  await p.waitForTimeout(200); // ให้ฟอร์มเลื่อนโฟกัสช่องแรกเสร็จก่อน
   await p.fill('.modal input[list=subject-codes]', 'ค99999');
   await p.fill('.modal input[placeholder^="เช่น คณิตศาสตร์"]', 'วิชาทดสอบ');
   await p.selectOption('.modal select >> nth=1', 'ม.6');
@@ -156,3 +158,52 @@ async function runGrades(browser, base, out, problems) {
 }
 
 module.exports.runGrades = runGrades;
+
+async function runStaff(browser, base, out, problems) {
+  const path = require('node:path');
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const check = (cond, msg) => { if (!cond) problems.push('staff flow: ' + msg); else console.log('✓ ' + msg); };
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'staff-'));
+  const photo = path.join(tmp, 'me.png');
+  fs.writeFileSync(photo, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const open = async (as) => {
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => problems.push('staff flow pageerror: ' + e.message));
+    await p.goto(`${base}/?page=staff&as=${as}`);
+    await p.waitForSelector('body[data-ready]', { state: 'attached' });
+    return p;
+  };
+  let p = await open('teacher');
+  await p.click('text=✎ แก้ไขโปรไฟล์ของฉัน');
+  await p.fill('.modal input[placeholder^="เช่น ครูชำนาญการ"]', 'ครูชำนาญการพิเศษ');
+  await p.fill('.modal input[type=tel]', '081-234-5678');
+  await p.setInputFiles('.modal input[type=file]', photo);
+  await p.screenshot({ path: `${out}/flow-profile-form.png` });
+  await p.click('.modal button[type=submit]');
+  await p.waitForSelector('.toast.ok', { timeout: 10000 });
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  await p.waitForTimeout(500);
+  const card = p.locator('.staff-card', { hasText: 'ครูสมศรี' });
+  check((await card.innerText()).includes('081-234-5678'), 'ครูเห็นเบอร์โทรของตัวเองบนการ์ด');
+  // ในเครื่องจำลองโหลดรูปจาก Drive ไม่ได้ (การ์ดจึงแสดงอักษรย่อแทน) ตรวจว่าบันทึกลิงก์รูปแล้ว
+  const list = await p.evaluate(() => fetch('/api?as=teacher', { method: 'POST', body: JSON.stringify({ action: 'staff.list', payload: {} }) }).then((r) => r.json()));
+  const me = list.data.find((x) => x.name === 'ครูสมศรี');
+  check(/^https:\/\/drive\.google\.com\/thumbnail\?id=/.test(me.photoUrl), 'บันทึกรูปโปรไฟล์แล้ว (ลิงก์ภาพย่อ Drive)');
+  check(await card.locator('.staff-photo').count() === 1, 'การ์ดแสดงรูป (หรืออักษรย่อเมื่อโหลดรูปไม่ได้)');
+  await p.close();
+  p = await open('public');
+  const pubText = await p.locator('.staff-grid').innerText();
+  check(!pubText.includes('081-234-5678'), 'บุคคลทั่วไปไม่เห็นเบอร์ที่ไม่ได้เปิดเผย');
+  check(pubText.includes('ครูชำนาญการพิเศษ'), 'บุคคลทั่วไปเห็นตำแหน่ง');
+  await p.locator('.staff-card', { hasText: 'ครูสมศรี' }).click();
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  await p.waitForSelector('text=การอบรมและเกียรติบัตร');
+  check(await p.locator('text=การอบรมและเกียรติบัตร').count() === 1, 'หน้าโปรไฟล์แสดงการอบรมของครู');
+  await p.screenshot({ path: `${out}/flow-profile-public.png`, fullPage: true });
+  await p.close();
+  await ctx.close();
+}
+
+module.exports.runStaff = runStaff;
