@@ -67,6 +67,7 @@ function apiListTrainings(user, p) {
       startDate: t.startDate ? toIsoDate(parseIsoDate(t.startDate)) : '',
       endDate: t.endDate ? toIsoDate(parseIsoDate(t.endDate)) : '',
       createdAt: t.createdAt ? toIsoDate(t.createdAt) : '',
+      canEdit: canEdit(user, t, 'createdBy'),
       participants: people.filter(function (pp) { return String(pp.trainingId) === String(t.id); }).map(function (pp) {
         return { email: normEmail_(pp.email), name: pp.name, url: canView(user, pp) && pp.url ? pp.url : null };
       }),
@@ -81,35 +82,56 @@ function apiListTrainings(user, p) {
   return out;
 }
 
-function trainingFolder_(t) {
-  if (t.folderId) {
-    try { return DriveApp.getFolderById(t.folderId); } catch (e) { /* โฟลเดอร์เดิมเข้าไม่ได้ */ }
-  }
+function fallbackTrainingFolder_(t) {
   return ensureFolderPath([CERT_FOLDER, formatTrainingFolderName(t.seq, t.title, t.startDate ? parseIsoDate(t.startDate) : null)]);
+}
+
+/** อัปโหลดเกียรติบัตรลงโฟลเดอร์ของรายการ; ถ้าโฟลเดอร์เดิมเขียนไม่ได้ ใช้โฟลเดอร์ของระบบแทน */
+function saveCertificate_(user, t, upload) {
+  var name = user.name + '.' + fileExt_(upload);
+  if (t.folderId) {
+    try {
+      return saveUploadToFolder_(upload, DriveApp.getFolderById(t.folderId), name);
+    } catch (e) {
+      console.warn('โฟลเดอร์เดิมเขียนไม่ได้ ใช้โฟลเดอร์ของระบบแทน: ' + e.message);
+    }
+  }
+  return saveUploadToFolder_(upload, fallbackTrainingFolder_(t), name);
+}
+
+function samePerson_(t, email) {
+  return function (pp) { return String(pp.trainingId) === String(t.id) && normEmail_(pp.email) === email; };
 }
 
 function joinTraining_(user, t, visibility, upload) {
   var vis = cleanVisibility_(visibility);
-  var old = dbList('TRAINING_PEOPLE').filter(function (pp) {
-    return String(pp.trainingId) === String(t.id) && normEmail_(pp.email) === user.email;
-  });
-  var saved = saveUploadToFolder_(upload, trainingFolder_(t), user.name + '.' + fileExt_(upload));
+  // งาน Drive (ช้า) ทำนอกล็อก
+  var saved = saveCertificate_(user, t, upload);
   applySharing(saved.fileId, vis);
-  old.forEach(function (pp) { trashQuietly_(pp.fileId); });
-  dbDeleteWhere('TRAINING_PEOPLE', function (pp) {
-    return String(pp.trainingId) === String(t.id) && normEmail_(pp.email) === user.email;
+  var old = dbList('TRAINING_PEOPLE').filter(samePerson_(t, user.email));
+  var row = withLock(function () {
+    dbDeleteWhere('TRAINING_PEOPLE', samePerson_(t, user.email));
+    return dbInsert('TRAINING_PEOPLE', { trainingId: t.id, email: user.email, fileId: saved.fileId, url: saved.url, visibility: vis });
   });
-  return dbInsert('TRAINING_PEOPLE', { trainingId: t.id, email: user.email, fileId: saved.fileId, url: saved.url, visibility: vis });
+  old.forEach(function (pp) { trashQuietly_(pp.fileId); });
+  return row;
+}
+
+function checkDates_(start, end) {
+  if (!start) throw new Error('กรุณาระบุวันที่อบรม');
+  if (end && end.getTime() < start.getTime()) throw new Error('วันสิ้นสุดต้องไม่ก่อนวันเริ่ม');
 }
 
 function apiCreateTraining(user, p) {
   if (!String(p.title || '').trim()) throw new Error('กรุณากรอกชื่อเรื่อง');
   var start = parseIsoDate(p.startDate);
-  if (!start) throw new Error('กรุณาระบุวันที่อบรม');
+  var end = parseIsoDate(p.endDate) || start;
+  checkDates_(start, end);
   if (!p.upload) throw new Error('กรุณาแนบเกียรติบัตร');
   validateUpload(p.upload);
+  var parent = ensureFolderPath([CERT_FOLDER]);
+  // ล็อกเฉพาะช่วงจองเลขลำดับ + สร้างโฟลเดอร์ + เพิ่มแถว
   var t = withLock(function () {
-    var parent = ensureFolderPath([CERT_FOLDER]);
     var seqs = dbList('TRAININGS').map(function (x) { return Number(x.seq) || 0; });
     var it = parent.getFolders();
     while (it.hasNext()) {
@@ -118,14 +140,18 @@ function apiCreateTraining(user, p) {
     }
     var seq = nextTrainingSeq(seqs);
     var folder = parent.createFolder(formatTrainingFolderName(seq, p.title, start));
-    var training = dbInsert('TRAININGS', {
+    return dbInsert('TRAININGS', {
       seq: seq, title: String(p.title).trim(), organizer: p.organizer || '', place: p.place || '',
-      startDate: start, endDate: parseIsoDate(p.endDate) || start, hours: Number(p.hours) || 0,
+      startDate: start, endDate: end, hours: Number(p.hours) || 0,
       folderId: folder.getId(), createdBy: user.email, createdAt: new Date(),
     });
-    joinTraining_(user, training, p.visibility, p.upload);
-    return training;
   });
+  try {
+    joinTraining_(user, t, p.visibility, p.upload);
+  } catch (e) {
+    dbDelete('TRAININGS', t.id); // ไม่ทิ้งรายการที่ไม่มีผู้เข้าร่วม
+    throw e;
+  }
   logAction(user, 'create', 'TRAININGS', t.id);
   return t;
 }
@@ -134,7 +160,53 @@ function apiJoinTraining(user, p) {
   var t = findTraining_(p.trainingId);
   if (!p.upload) throw new Error('กรุณาแนบเกียรติบัตร');
   validateUpload(p.upload);
-  var r = withLock(function () { return joinTraining_(user, t, p.visibility, p.upload); });
+  var r = joinTraining_(user, t, p.visibility, p.upload);
   logAction(user, 'update', 'TRAINING_PEOPLE', t.id);
   return r;
+}
+
+/** แก้รายละเอียดการอบรม: ผู้สร้างหรือแอดมิน */
+function apiUpdateTraining(user, p) {
+  var t = findTraining_(p.id);
+  if (!canEdit(user, t, 'createdBy')) throw new Error('ไม่มีสิทธิ์แก้ไขรายการนี้');
+  var patch = {};
+  if (p.title !== undefined) {
+    if (!String(p.title).trim()) throw new Error('กรุณากรอกชื่อเรื่อง');
+    patch.title = String(p.title).trim();
+  }
+  ['organizer', 'place'].forEach(function (k) { if (p[k] !== undefined) patch[k] = String(p[k]).trim(); });
+  if (p.hours !== undefined) patch.hours = Number(p.hours) || 0;
+  var start = p.startDate !== undefined ? parseIsoDate(p.startDate) : parseIsoDate(t.startDate);
+  var end = p.endDate !== undefined ? parseIsoDate(p.endDate) : parseIsoDate(t.endDate);
+  if (p.startDate !== undefined || p.endDate !== undefined) {
+    checkDates_(start, end || start);
+    patch.startDate = start;
+    patch.endDate = end || start;
+  }
+  var r = dbUpdate('TRAININGS', t.id, patch);
+  logAction(user, 'update', 'TRAININGS', t.id);
+  return r;
+}
+
+/** ถอนชื่อ: ตัวเอง หรือแอดมินถอนชื่อคนอื่น (ย้ายไฟล์เกียรติบัตรลงถังขยะ) */
+function apiLeaveTraining(user, p) {
+  var t = findTraining_(p.trainingId);
+  var email = normEmail_(p.email || user.email);
+  if (email !== user.email && !user.isAdmin) throw new Error('ไม่มีสิทธิ์แก้ไขรายการนี้');
+  var rows = dbList('TRAINING_PEOPLE').filter(samePerson_(t, email));
+  if (!rows.length) throw new Error('ไม่พบรายการ');
+  dbDeleteWhere('TRAINING_PEOPLE', samePerson_(t, email));
+  rows.forEach(function (pp) { trashQuietly_(pp.fileId); });
+  logAction(user, 'delete', 'TRAINING_PEOPLE', t.id);
+}
+
+/** ลบการอบรมทั้งรายการ: ผู้สร้างหรือแอดมิน (ไฟล์เกียรติบัตรที่อัปโหลดผ่านเว็บย้ายลงถังขยะ) */
+function apiDeleteTraining(user, p) {
+  var t = findTraining_(p.id);
+  if (!canEdit(user, t, 'createdBy')) throw new Error('ไม่มีสิทธิ์แก้ไขรายการนี้');
+  var rows = dbList('TRAINING_PEOPLE').filter(function (pp) { return String(pp.trainingId) === String(t.id); });
+  dbDeleteWhere('TRAINING_PEOPLE', function (pp) { return String(pp.trainingId) === String(t.id); });
+  dbDelete('TRAININGS', t.id);
+  rows.forEach(function (pp) { trashQuietly_(pp.fileId); });
+  logAction(user, 'delete', 'TRAININGS', t.id);
 }

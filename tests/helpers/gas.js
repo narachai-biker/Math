@@ -35,7 +35,12 @@ class FakeRange {
     values.forEach((line, r) => {
       const idx = this.row - 1 + r;
       while (this.sheet.data.length <= idx) this.sheet.data.push([]);
-      line.forEach((v, c) => { this.sheet.data[idx][this.col - 1 + c] = v; });
+      line.forEach((v, c) => {
+        // Google Sheets: a leading apostrophe forces text and is not part of the value
+        this.sheet.data[idx][this.col - 1 + c] = typeof v === 'string' && v[0] === "'" ? v.slice(1) : v;
+        this.sheet.raw = this.sheet.raw || [];
+        this.sheet.raw.push(v);
+      });
     });
     return this;
   }
@@ -49,6 +54,7 @@ class FakeRange {
     return this;
   }
   setFontWeight() { return this; }
+  setNumberFormat(f) { this.sheet.formats = this.sheet.formats || []; this.sheet.formats.push([this.col, f]); return this; }
   setBackground() { return this; }
 }
 
@@ -73,9 +79,10 @@ class FakeSheet {
   getRange(row, col, nr, nc) { return new FakeRange(this, row, col, nr || 1, nc || 1); }
   appendRow(values) {
     this.data.length = this.getLastRow();
-    this.data.push(values.slice());
+    this.data.push(values.map((v) => (typeof v === 'string' && v[0] === "'" ? v.slice(1) : v)));
     return this;
   }
+  getMaxRows() { return Math.max(this.data.length, 1000); }
   deleteRow(row) { this.data.splice(row - 1, 1); return this; }
   clear() { this.data = []; return this; }
   clearContents() { return this.clear(); }
@@ -142,10 +149,13 @@ function makeDrive(opts, ids) {
         getFoldersByName: (name) => iter(children(rec.id, 'folder').filter((f) => f.getName() === name)),
         getFolders: () => iter(children(rec.id, 'folder')),
         getFiles: () => iter(children(rec.id, 'file')),
-        createFile: (blob) => wrap(addItem({
+        createFile: (blob) => {
+          if (rec.readOnly) throw new Error('Access denied: DriveApp.');
+          return wrap(addItem({
           type: 'file', name: blob.getName(), parent: rec.id,
           mimeType: blob.getContentType(), bytes: blob.getBytes().length,
-        })),
+          }));
+        },
       });
     } else {
       Object.assign(base, {

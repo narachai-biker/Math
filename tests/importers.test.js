@@ -51,7 +51,7 @@ test('prepare and commit a new term entry', () => {
   S.dbInvalidate('GRADES_ENTRY');
   assert.equal(S.commitGradeEntry(), 2);
   assert.equal(S.filterGradeRows(S.dbList('GRADES'), { year: 2569, term: 2 }).length, 2);
-  assert.equal(S.dbList('GRADES_ENTRY').length, 0);
+  assert.equal(S.dbList('GRADES_ENTRY').length, 10); // unfilled rooms stay for later
 });
 
 test('importTrainingFolders adds parseable folders and lists the rest', () => {

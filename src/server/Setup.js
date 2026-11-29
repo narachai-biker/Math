@@ -2,6 +2,9 @@
  * ตั้งค่าครั้งแรก และเมนู "🧮 เว็บกลุ่มสาระ" ใน Google Sheet
  * setup() เรียกซ้ำได้ ไม่สร้างของซ้ำ
  */
+var NON_TEXT_FIELDS = ['createdAt', 'startDate', 'endDate', 'at', 'date', 'seq', 'hours', 'count', 'order',
+  'year', 'term', 'room', 'total', 'sum', 'diff'].concat(CONFIG.GRADE_KEYS);
+
 function ensureTab_(ss, table) {
   var headers = table.fields.map(function (f) { return f[1]; });
   var sheet = ss.getSheetByName(table.sheet) || ss.insertSheet(table.sheet);
@@ -9,6 +12,10 @@ function ensureTab_(ss, table) {
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
     sheet.setFrozenRows(1);
   }
+  // คอลัมน์ข้อความล้วน: กันไม่ให้ Sheets แปลง "1/2", "001" เป็นวันที่/ตัวเลข
+  table.fields.forEach(function (f, i) {
+    if (NON_TEXT_FIELDS.indexOf(f[0]) < 0) sheet.getRange(1, i + 1, sheet.getMaxRows(), 1).setNumberFormat('@');
+  });
   return sheet;
 }
 
@@ -111,7 +118,8 @@ function menuImportGrades() {
     return links.map(function (l) {
       var r = importGradeFile(l);
       return 'เพิ่ม ' + r.added + ' แทนที่ ' + r.replaced + ' แถว' +
-        (r.skippedSheets.length ? ' (ข้ามแผ่นงาน: ' + r.skippedSheets.join(', ') + ')' : '');
+        (r.skippedSheets.length ? ' (ข้ามแผ่นงาน: ' + r.skippedSheets.join(', ') + ')' : '') +
+        (r.skippedRows ? ' (ข้ามแถวที่ไม่ใช่เลขห้อง ' + r.skippedRows + ' แถว กรุณาตรวจไฟล์)' : '');
     }).join('\n');
   });
 }

@@ -20,19 +20,26 @@ function num_(v) {
   return v === '' || v === null || v === undefined || isNaN(n) ? 0 : n;
 }
 
-function parseGradeTable(values) {
-  var out = [];
+/** คืน {rows, skipped}: ข้ามแถวที่คอลัมน์ห้องไม่ใช่เลขจำนวนเต็มบวก และหยุดที่แถวที่ขึ้นต้นด้วย "รวม" */
+function parseGradeTableDetailed(values) {
+  var rows = [];
+  var skipped = 0;
   for (var r = 2; r < values.length; r++) {
     var line = values[r] || [];
     var a = String(line[0] === undefined ? '' : line[0]).trim();
-    if (a === 'รวม') break;
+    if (/^รวม/.test(a)) break;
     if (a === '') continue;
-    var row = { room: num_(a), total: num_(line[1]) };
+    if (!/^\d+$/.test(a) || Number(a) < 1) { skipped++; continue; }
+    var row = { room: Number(a), total: num_(line[1]) };
     CONFIG.GRADE_KEYS.forEach(function (k, i) { row[k] = num_(line[2 + i]); });
     row.gMS += num_(line[12]);
-    out.push(row);
+    rows.push(row);
   }
-  return out;
+  return { rows: rows, skipped: skipped };
+}
+
+function parseGradeTable(values) {
+  return parseGradeTableDetailed(values).rows;
 }
 
 function buildEntryTemplate(rows, from, to) {

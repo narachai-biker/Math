@@ -66,6 +66,9 @@ var ROUTES = {
   'trainings.list': { auth: 'public', fn: function (u, p) { return apiListTrainings(u, p); } },
   'trainings.create': { auth: 'teacher', fn: function (u, p) { return apiCreateTraining(u, p); } },
   'trainings.join': { auth: 'teacher', fn: function (u, p) { return apiJoinTraining(u, p); } },
+  'trainings.update': { auth: 'teacher', fn: function (u, p) { return apiUpdateTraining(u, p); } },
+  'trainings.leave': { auth: 'teacher', fn: function (u, p) { return apiLeaveTraining(u, p); } },
+  'trainings.delete': { auth: 'teacher', fn: function (u, p) { return apiDeleteTraining(u, p); } },
   'achievement.get': { auth: 'public', fn: function (u, p) { return apiAchievement(u, p); } },
   'achievement.check': { auth: 'admin', fn: function () { return validateGradeRows(dbList('GRADES')); } },
   'my.items': { auth: 'teacher', fn: function (u) { return apiMyItems(u); } },
@@ -92,6 +95,8 @@ function api(action, payload) {
     return { ok: true, data: plain_(route.fn(user, payload || {})) };
   } catch (e) {
     console.error(action + ': ' + (e && e.stack || e));
-    return { ok: false, error: String(e && e.message || e) };
+    var msg = String(e && e.message || e);
+    if (/lock/i.test(msg) && /timeout|timed out/i.test(msg)) msg = 'ระบบกำลังทำงานอื่นอยู่ กรุณาลองใหม่อีกครั้ง';
+    return { ok: false, error: msg };
   }
 }

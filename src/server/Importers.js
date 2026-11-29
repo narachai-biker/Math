@@ -24,16 +24,20 @@ function importGradeFile(urlOrId) {
   if (!meta) throw new Error('ชื่อไฟล์ "' + ss.getName() + '" ต้องลงท้ายแบบ "1/2569 (ม.ต้น)"');
   var rows = [];
   var skipped = [];
+  var skippedRows = 0;
   ss.getSheets().forEach(function (sheet) {
     var sm = parseGradeSheetName(sheet.getName());
     if (!sm) { skipped.push(sheet.getName()); return; }
-    parseGradeTable(sheet.getDataRange().getValues()).forEach(function (r) {
+    var parsed = parseGradeTableDetailed(sheet.getDataRange().getValues());
+    skippedRows += parsed.skipped;
+    parsed.rows.forEach(function (r) {
       rows.push(Object.assign({ year: meta.year, term: meta.term, level: meta.level,
         grade: sm.grade, subjectType: sm.subjectType }, r));
     });
   });
   var res = upsertGradeRows_(rows);
   res.skippedSheets = skipped;
+  res.skippedRows = skippedRows;
   return res;
 }
 
@@ -51,16 +55,18 @@ function prepareGradeEntry(from, to) {
   return rows.length;
 }
 
+function entryFilled_(r) {
+  return CONFIG.GRADE_KEYS.some(function (k) { return r[k] !== '' && r[k] !== null && r[k] !== undefined; });
+}
+
 function commitGradeEntry() {
-  var filled = dbList('GRADES_ENTRY').filter(function (r) {
-    return CONFIG.GRADE_KEYS.some(function (k) { return r[k] !== '' && r[k] !== null && r[k] !== undefined; });
-  }).map(function (r) {
+  var filled = dbList('GRADES_ENTRY').filter(entryFilled_).map(function (r) {
     var o = Object.assign({}, r);
     CONFIG.GRADE_KEYS.forEach(function (k) { o[k] = n_(o[k]); });
     return o;
   });
   upsertGradeRows_(filled);
-  dbDeleteWhere('GRADES_ENTRY', function () { return true; });
+  dbDeleteWhere('GRADES_ENTRY', entryFilled_);
   return filled.length;
 }
 
@@ -89,7 +95,11 @@ function importDocsFromFolder(folderUrl, defaults) {
   var folder = DriveApp.getFolderById(extractDriveId(folderUrl));
   var user = currentUser();
   var known = {};
-  dbList('DOCS').forEach(function (d) { if (d.fileId) known[d.fileId] = true; });
+  dbList('DOCS').forEach(function (d) {
+    if (d.fileId) known[d.fileId] = true;
+    var m = String(d.url || '').match(/\/d\/([A-Za-z0-9_-]+)/);
+    if (m) known[m[1]] = true;
+  });
   var files = [];
   var collect = function (fld) {
     var fi = fld.getFiles();
@@ -104,7 +114,7 @@ function importDocsFromFolder(folderUrl, defaults) {
     if (known[f.getId()]) { skipped++; return; }
     rows.push({ title: f.getName().replace(/\.[A-Za-z0-9]{1,5}$/, ''), category: defaults.category,
       subject: defaults.subject || '', grade: defaults.grade || '', term: '', year: defaults.year || '',
-      url: f.getUrl(), fileId: f.getId(), owner: user.email, visibility: cleanVisibility_(defaults.visibility),
+      url: f.getUrl(), fileId: '', owner: user.email, // ไม่เก็บ fileId: ระบบจะไม่แก้การแชร์ไฟล์เดิม visibility: cleanVisibility_(defaults.visibility),
       createdAt: new Date() });
   });
   dbInsertMany('DOCS', rows);

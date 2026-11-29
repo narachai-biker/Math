@@ -62,6 +62,47 @@ function openTrainingForm() {
   m = openModal('บันทึกการอบรม / เกียรติบัตร', form);
 }
 
+function openTrainingEdit(t) {
+  var title = h('input', { class: 'input', required: true, value: t.title });
+  var organizer = h('input', { class: 'input', value: t.organizer || '' });
+  var place = h('input', { class: 'input', value: t.place || '' });
+  var start = h('input', { class: 'input', type: 'date', required: true, value: t.startDate || '' });
+  var end = h('input', { class: 'input', type: 'date', value: t.endDate || t.startDate || '' });
+  var hours = h('input', { class: 'input', type: 'number', min: 0, step: 0.5, value: t.hours === '' ? '' : t.hours });
+  var submit = h('button', { class: 'btn', type: 'submit' }, 'บันทึกการแก้ไข');
+  var m;
+  var form = h('form', { onsubmit: function (e) {
+    e.preventDefault();
+    busy(submit, 'กำลังบันทึก…', callApi('trainings.update', { id: t.id, title: title.value, organizer: organizer.value, place: place.value,
+      startDate: start.value, endDate: end.value || start.value, hours: hours.value })
+      .then(function () { m.close(); toast('บันทึกแล้ว', 'ok'); refresh(); })
+      .catch(function (err) { toast(err.message, 'error'); }));
+  } },
+    field('ชื่อเรื่อง', title), field('หน่วยงานผู้จัด', organizer), field('สถานที่', place),
+    h('div', { class: 'row-2' }, field('วันเริ่ม', start), field('วันสิ้นสุด', end)), field('จำนวนชั่วโมง', hours),
+    h('div', { class: 'card-actions' }, submit));
+  m = openModal('แก้ไขรายละเอียดการอบรม', form);
+}
+
+function trainingActions(t, ctx) {
+  var mine = joinedBy(t, ctx.user.email);
+  var act = function (fn) { return function () { fn().then(function () { toast('บันทึกแล้ว', 'ok'); refresh(); }).catch(function (e) { toast(e.message, 'error'); }); }; };
+  return h('div', { class: 'card-actions', style: { marginTop: '10px', flexWrap: 'wrap' } },
+    t.canEdit ? h('button', { class: 'icon-btn', title: 'แก้ไขรายละเอียด', 'aria-label': 'แก้ไข ' + t.title, onclick: function () { openTrainingEdit(t); } }, '✎') : null,
+    t.canEdit ? h('button', { class: 'icon-btn', title: 'ลบรายการนี้', 'aria-label': 'ลบ ' + t.title, onclick: function () {
+      confirmDialog('ลบการอบรม "' + t.title + '" และเกียรติบัตรที่แนบผ่านเว็บทั้งหมด?', 'ลบ').then(function (ok) {
+        if (ok) act(function () { return callApi('trainings.delete', { id: t.id }); })();
+      });
+    } }, '🗑') : null,
+    mine ? h('button', { class: 'btn btn-ghost btn-sm', onclick: function () {
+      confirmDialog('ถอนชื่อของคุณออกจาก "' + t.title + '"? (ไฟล์เกียรติบัตรของคุณจะถูกย้ายลงถังขยะ)', 'ถอนชื่อ').then(function (ok) {
+        if (ok) act(function () { return callApi('trainings.leave', { trainingId: t.id }); })();
+      });
+    } }, 'ถอนชื่อ') : null,
+    h('button', { class: 'btn btn-sm ' + (mine ? 'btn-ghost' : ''), onclick: function () { openJoinForm(t); } },
+      mine ? 'เปลี่ยนเกียรติบัตรของฉัน' : '✋ ฉันเข้าร่วมด้วย'));
+}
+
 function openJoinForm(t) {
   var vis = 'สาธารณะ';
   var visSeg = h('div');
@@ -127,12 +168,7 @@ registerPage('trainings', {
         if (!data.items.length) { list.appendChild(emptyState('ยังไม่มีการบันทึกการอบรม')); return; }
         data.items.forEach(function (t) {
           var card = trainingCard(t, ctx);
-          if (ctx.user.isTeacher) {
-            var mine = joinedBy(t, ctx.user.email);
-            card.appendChild(h('div', { class: 'card-actions', style: { marginTop: '10px' } },
-              h('button', { class: 'btn btn-sm ' + (mine ? 'btn-ghost' : ''), onclick: function () { openJoinForm(t); } },
-                mine ? 'เปลี่ยนเกียรติบัตรของฉัน' : '✋ ฉันเข้าร่วมด้วย')));
-          }
+          if (ctx.user.isTeacher) card.appendChild(trainingActions(t, ctx));
           list.appendChild(card);
         });
       }).catch(function (e) { clear(list).appendChild(errorBox(e)); });

@@ -2,6 +2,7 @@
 function openFile(kind, id, email) {
   var win = window.open('', '_blank');
   return callApi('file.open', { kind: kind, id: id, email: email }).then(function (r) {
+    if (!/^https?:\/\//i.test(r.url)) throw new Error('ลิงก์ไม่ถูกต้อง');
     if (win) win.location.href = r.url; else window.open(r.url, '_blank');
   }).catch(function (e) {
     if (win) win.close();

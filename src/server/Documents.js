@@ -74,8 +74,15 @@ function cleanVisibility_(v) {
   return v === CONFIG.VIS.PUBLIC ? CONFIG.VIS.PUBLIC : CONFIG.VIS.STAFF;
 }
 
+function cleanUrl_(u) {
+  var s = String(u || '').trim();
+  if (s && !/^https:\/\/[^\s]+$/i.test(s)) throw new Error('ลิงก์ต้องขึ้นต้นด้วย https://');
+  return s;
+}
+
 function apiSaveDocument(user, p) {
   if (!String(p.title || '').trim() || !String(p.category || '').trim()) throw new Error('กรุณากรอกชื่อเอกสารและหมวด');
+  p = Object.assign({}, p, { url: cleanUrl_(p.url) });
   var existing = null;
   if (p.id) {
     existing = dbList('DOCS').filter(function (d) { return String(d.id) === String(p.id); })[0];

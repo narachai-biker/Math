@@ -15,8 +15,7 @@ registerPage('my', {
           h('button', { class: 'btn btn-accent btn-sm', onclick: openTrainingForm }, '+ บันทึกการอบรม')),
         data.trainings.length ? h('div', { class: 'grid grid-2' }, data.trainings.map(function (t) {
           var c = trainingCard(t, ctx);
-          c.appendChild(h('div', { class: 'card-actions', style: { marginTop: '10px' } },
-            h('button', { class: 'btn btn-ghost btn-sm', onclick: function () { openJoinForm(t); } }, 'เปลี่ยนเกียรติบัตรของฉัน')));
+          c.appendChild(trainingActions(t, ctx));
           return c;
         })) : emptyState('ยังไม่มีการอบรมที่บันทึกไว้', h('button', { class: 'btn btn-accent', onclick: openTrainingForm }, '+ บันทึกการอบรมแรก'))));
       box.appendChild(h('div', { class: 'section' },

@@ -30,6 +30,11 @@ function rowsToObjects(values, fields) {
   return out;
 }
 
+/** ข้อความที่ขึ้นต้นด้วย = + - @ จะกลายเป็นสูตรใน Sheets: ใส่ ' นำหน้าให้เป็นข้อความ */
+function sheetSafe_(v) {
+  return typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v;
+}
+
 function objectToRow(obj, headerRow, fields) {
   var byHeader = {};
   fields.forEach(function (f) { byHeader[f[1]] = f[0]; });
@@ -37,7 +42,7 @@ function objectToRow(obj, headerRow, fields) {
     var key = byHeader[String(h).trim()];
     if (!key) return '';
     var v = obj[key];
-    return v === undefined || v === null ? '' : v;
+    return v === undefined || v === null ? '' : sheetSafe_(v);
   });
 }
 
@@ -190,21 +195,25 @@ function dbDelete(tableKey, id) {
   });
 }
 
-/** ลบทุกแถวที่ predicate(obj) เป็นจริง คืนจำนวนที่ลบ */
+/** ลบทุกแถวที่ predicate(obj) เป็นจริง คืนจำนวนที่ลบ (อ่านครั้งเดียว เขียนกลับครั้งเดียว) */
 function dbDeleteWhere(tableKey, predicate) {
   return withLock(function () {
     var sheet = dbSheet_(tableKey);
     var values = sheet.getDataRange().getValues();
+    if (values.length < 2) return 0;
     var fields = table_(tableKey).fields;
+    var keep = [];
     var removed = 0;
-    for (var r = values.length - 1; r >= 1; r--) {
+    for (var r = 1; r < values.length; r++) {
       if (values[r].every(isBlank_)) continue;
       var obj = rowsToObjects([values[0], values[r]], fields)[0];
-      if (obj && predicate(obj)) {
-        sheet.deleteRow(r + 1);
-        removed++;
-      }
+      if (obj && predicate(obj)) removed++;
+      else keep.push(values[r].map(sheetSafe_));
     }
+    if (!removed) return 0;
+    var width = values[0].length;
+    sheet.getRange(2, 1, values.length - 1, width).clearContent();
+    if (keep.length) sheet.getRange(2, 1, keep.length, width).setValues(keep);
     dbInvalidate(tableKey);
     return removed;
   });

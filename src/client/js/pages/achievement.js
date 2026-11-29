@@ -142,7 +142,7 @@ function achievementPanel(root, ctx, opts) {
     if (cmp) wrap.appendChild(h('div', { style: { marginTop: '8px' } }, compareRow(data)));
 
     wrap.appendChild(h('div', { class: 'tiles', style: { marginTop: '14px' } },
-      statTile('นักเรียนที่มีผลการเรียน', s.graded ? s.graded.toLocaleString('th-TH') + ' คน' : null,
+      statTile('นักเรียนที่มีผลการเรียน', s.students ? s.graded.toLocaleString('th-TH') + ' คน' : null,
         s.students ? 'จากทั้งหมด ' + s.students.toLocaleString('th-TH') + ' คน' : null),
       statTile('ได้เกรด 2 ขึ้นไป', fmtPct(s.pct2), s.graded ? s.pass2 + ' คน' : null, cmp ? deltaEl(s.pct2, cmp.pct2, cmpLabel) : null),
       statTile('ได้เกรด 3 ขึ้นไป', fmtPct(s.pct3), s.graded ? s.pass3 + ' คน' : null, cmp ? deltaEl(s.pct3, cmp.pct3, cmpLabel) : null),

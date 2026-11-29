@@ -6,29 +6,35 @@ function sameDay_(cell, iso) {
   return Object.prototype.toString.call(cell) === '[object Date]' ? toIsoDate(cell) === iso : String(cell) === iso;
 }
 
+var STATS_SCAN_ROWS = 300;
+
 function recordHit(type, refId) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(500)) return; // ระบบไม่ว่าง: ข้ามการนับครั้งนี้ ไม่ให้หน้าเว็บต้องรอ
   try {
     var today = toIsoDate(new Date());
-    withLock(function () {
-      var sheet = dbSheet_('STATS');
-      var values = sheet.getDataRange().getValues();
-      var h = values[0].map(function (x) { return String(x).trim(); });
-      var cDate = h.indexOf('วันที่'), cType = h.indexOf('ประเภท'), cId = h.indexOf('id'), cCount = h.indexOf('จำนวนครั้ง');
-      for (var r = values.length - 1; r >= 1; r--) {
-        var line = values[r];
-        if (sameDay_(line[cDate], today) && line[cType] === type && String(line[cId]) === String(refId)) {
-          sheet.getRange(r + 1, cCount + 1).setValue((Number(line[cCount]) || 0) + 1);
-          dbInvalidate('STATS');
-          return;
-        }
-        if (!sameDay_(line[cDate], today)) break; // แถวเรียงตามวัน: เลยวันนี้แล้ว
+    var sheet = dbSheet_('STATS');
+    var width = Math.max(sheet.getLastColumn(), 1);
+    var header = sheet.getRange(1, 1, 1, width).getValues()[0].map(function (x) { return String(x).trim(); });
+    var cDate = header.indexOf('วันที่'), cType = header.indexOf('ประเภท'), cId = header.indexOf('id'), cCount = header.indexOf('จำนวนครั้ง');
+    var last = sheet.getLastRow();
+    var first = Math.max(2, last - STATS_SCAN_ROWS + 1);
+    var values = last >= 2 ? sheet.getRange(first, 1, last - first + 1, width).getValues() : [];
+    for (var i = values.length - 1; i >= 0; i--) {
+      var line = values[i];
+      if (!sameDay_(line[cDate], today)) break; // แถวเรียงตามวัน: เลยวันนี้แล้ว
+      if (line[cType] === type && String(line[cId]) === String(refId)) {
+        sheet.getRange(first + i, cCount + 1).setValue((Number(line[cCount]) || 0) + 1);
+        dbInvalidate('STATS');
+        return;
       }
-      var row = objectToRow({ date: today, type: type, refId: refId, count: 1 }, values[0], CONFIG.TABLES.STATS.fields);
-      sheet.appendRow(row);
-      dbInvalidate('STATS');
-    });
+    }
+    sheet.appendRow(objectToRow({ date: today, type: type, refId: refId, count: 1 }, header, CONFIG.TABLES.STATS.fields));
+    dbInvalidate('STATS');
   } catch (e) {
     console.warn('recordHit: ' + e.message);
+  } finally {
+    lock.releaseLock();
   }
 }
 
