@@ -1,5 +1,5 @@
 /* สารสนเทศผลสัมฤทธิ์ทางการเรียน: ใช้ทั้งหน้าแรก (compact) และหน้าเต็ม */
-var LEVEL_OPTIONS = [{ value: 'all', label: 'ทุกระดับ' }, { value: 'ม.ต้น', label: 'ม.ต้น' }, { value: 'ม.ปลาย', label: 'ม.ปลาย' }];
+var GRADE_FILTER_OPTIONS = [{ value: 'all', label: 'ทุกระดับชั้น' }].concat(['ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6']);
 
 function fmtPct(v) {
   return v === null || v === undefined ? null : Number(v).toFixed(2) + '%';
@@ -68,7 +68,7 @@ function chartCard(title, subtitle, legendEl, drawChart, tableEl, tall) {
 
 function achievementPanel(root, ctx, opts) {
   opts = opts || {};
-  var state = { filter: Object.assign({ level: 'all', grade: 'all', subject: 'all' }, opts.filter || {}), compare: null };
+  var state = { filter: Object.assign({ grade: 'all', subject: 'all' }, opts.filter || {}), compare: null };
   var wrap = h('div');
   root.appendChild(wrap);
 
@@ -81,24 +81,17 @@ function achievementPanel(root, ctx, opts) {
 
   function setFilter(k, v) {
     state.filter[k] = v;
-    if (k === 'level') state.filter.grade = 'all';
     load();
   }
 
   function filtersRow(data) {
     var o = data.options;
     var f = data.filter;
-    var grades = o.grades.filter(function (g) {
-      if (f.level === 'ม.ต้น') return ['ม.1', 'ม.2', 'ม.3'].indexOf(g) >= 0;
-      if (f.level === 'ม.ปลาย') return ['ม.4', 'ม.5', 'ม.6'].indexOf(g) >= 0;
-      return true;
-    });
     var row = h('div', { class: 'filters' },
       selectEl(o.years.map(function (y) { return { value: y, label: 'ปีการศึกษา ' + y }; }), f.year, function (v) { setFilter('year', Number(v)); }, { 'aria-label': 'ปีการศึกษา' }),
       selectEl([1, 2].map(function (t) { return { value: t, label: 'ภาคเรียน ' + t }; }), f.term, function (v) { setFilter('term', Number(v)); }, { 'aria-label': 'ภาคเรียน' }),
-      selectEl(LEVEL_OPTIONS, f.level || 'all', function (v) { setFilter('level', v); }, { 'aria-label': 'ระดับ' }));
+      selectEl(GRADE_FILTER_OPTIONS, f.grade || 'all', function (v) { setFilter('grade', v); }, { 'aria-label': 'ระดับชั้น' }));
     if (!opts.compact) {
-      row.appendChild(selectEl([{ value: 'all', label: 'ทุกชั้น' }].concat(grades), f.grade || 'all', function (v) { setFilter('grade', v); }, { 'aria-label': 'ชั้น' }));
       row.appendChild(selectEl([{ value: 'all', label: 'ทุกวิชา' }].concat(o.subjects.map(function (s) { return { value: s.code, label: s.code + ' ' + s.name }; })),
         f.subject || 'all', function (v) { setFilter('subject', v); }, { 'aria-label': 'วิชา' }));
       if (!state.compare) {
@@ -158,7 +151,7 @@ function achievementPanel(root, ctx, opts) {
       function (c) { gradeDistributionChart(c, s.counts, cmp ? cmp.counts : null, labels); },
       function () { return gradeTable(s.counts, cmp ? cmp.counts : null, labels); }));
     if (!opts.compact && data.trend.length) {
-      grid.appendChild(chartCard('แนวโน้มร้อยละได้ 2 ขึ้นไป', 'ทุกภาคเรียนที่มีข้อมูล (ตามระดับ/ชั้น/วิชาที่เลือก)', null,
+      grid.appendChild(chartCard('แนวโน้มร้อยละได้ 2 ขึ้นไป', 'ทุกภาคเรียนที่มีข้อมูล (ตามระดับชั้น/วิชาที่เลือก)', null,
         function (c) { trendChart(c, data.trend); },
         function () {
           return h('div', { class: 'table-wrap' }, h('table', { class: 'table' },

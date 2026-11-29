@@ -35,7 +35,7 @@ function openProfileForm(p) {
   var position = h('input', { class: 'input', value: p.position, placeholder: 'เช่น ครูชำนาญการพิเศษ' });
   var deptRole = h('input', { class: 'input', value: p.deptRole, placeholder: 'เช่น หัวหน้ากลุ่มสาระ, งานวัดผล' });
   var duties = h('input', { class: 'input', value: p.schoolDuties.join(', '), placeholder: 'คั่นด้วยจุลภาค เช่น งานทะเบียน, หัวหน้าระดับ ม.3' });
-  var subjects = h('input', { class: 'input', value: p.subjects, placeholder: 'เช่น ค21101, ค23201' });
+  var subjects = h('input', { class: 'input', value: p.subjects, placeholder: 'เช่น คณิตศาสตร์ ชั้น ม.6' });
   var phone = h('input', { class: 'input', type: 'tel', value: p.phone });
   var line = h('input', { class: 'input', value: p.line });
   var order = APP.user.isAdmin ? h('input', { class: 'input', type: 'number', value: p.order === '' ? '' : p.order }) : null;
@@ -47,7 +47,7 @@ function openProfileForm(p) {
   var showEmail = toggle('แสดงอีเมลต่อบุคคลทั่วไป', p.showEmail);
   var showPhone = toggle('แสดงเบอร์โทรต่อบุคคลทั่วไป', p.showPhone);
   var showLine = toggle('แสดง LINE ต่อบุคคลทั่วไป', p.showLine);
-  var picker = filePicker('image/*', 'แตะเพื่อเลือกหรือถ่ายรูปโปรไฟล์');
+  var picker = filePicker('image/*', 'แตะเพื่อเลือกหรือถ่ายรูปโปรไฟล์', 'รูปภาพ ไม่เกิน 20 MB');
   var submit = h('button', { class: 'btn', type: 'submit' }, 'บันทึก');
   var m;
   var form = h('form', { onsubmit: function (e) {
@@ -77,16 +77,18 @@ function renderStaffProfile(root, ctx, key) {
   root.appendChild(h('button', { class: 'link-btn', type: 'button', onclick: function () { ctx.go('staff'); } }, '← กลับไปทำเนียบบุคลากร'));
   return callApi('staff.profile', { key: key }).then(function (data) {
     var p = data.person;
+    var big = p.photoUrl ? h('img', { class: 'profile-photo', src: p.photoUrl.replace(/&sz=w\d+$/, '&sz=w800'), alt: 'รูป ' + p.name }) : null;
+    if (big) big.addEventListener('error', function () { big.replaceWith(staffAvatar({ name: p.name }, 160)); });
     root.appendChild(h('div', { class: 'card profile-head', style: { marginTop: '12px' } },
-      staffAvatar(p, 112),
-      h('div', { style: { flex: 1, minWidth: 0 } },
+      h('div', { class: 'profile-info' },
         h('h1', { class: 'staff-title' }, p.name),
         p.position ? h('div', { class: 'muted' }, p.position) : null,
         p.deptRole ? h('div', null, p.deptRole) : null,
         p.schoolDuties.length ? h('div', { class: 'tags' }, p.schoolDuties.map(function (d) { return h('span', { class: 'tag' }, d); })) : null,
         p.subjects ? h('div', { class: 'small muted' }, '📘 วิชาที่สอน: ' + p.subjects) : null,
         contactRows(p),
-        p.canEdit ? h('button', { class: 'btn btn-ghost btn-sm', style: { marginTop: '8px' }, onclick: function () { openProfileForm(p); } }, '✎ แก้ไขโปรไฟล์') : null)));
+        p.canEdit ? h('button', { class: 'btn btn-ghost btn-sm', style: { marginTop: '8px' }, onclick: function () { openProfileForm(p); } }, '✎ แก้ไขโปรไฟล์') : null),
+      big || staffAvatar(p, 160)));
     root.appendChild(h('div', { class: 'section' }, h('h2', null, 'การอบรมและเกียรติบัตร (' + data.trainings.length + ')'),
       data.trainings.length ? h('div', { class: 'grid grid-2' }, data.trainings.map(function (t) { return trainingCard(t, ctx); }))
         : h('p', { class: 'muted' }, 'ยังไม่มีการบันทึก')));

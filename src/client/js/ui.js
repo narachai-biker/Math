@@ -167,11 +167,11 @@ function errorBox(err) {
 }
 
 /** ปุ่มเลือกไฟล์ (รูปถ่าย/PDF) แสดงชื่อไฟล์ที่เลือก */
-function filePicker(accept, label) {
+function filePicker(accept, label, hint) {
   var input = h('input', { type: 'file', accept: accept, class: 'hidden' });
   var text = h('span', null, label || 'แตะเพื่อเลือกไฟล์หรือถ่ายรูป');
   var box = h('label', { class: 'file-drop' }, input, h('div', { style: { fontSize: '26px' } }, '📎'), text,
-    h('div', { class: 'hint small' }, 'PDF หรือรูปภาพ ไม่เกิน 20 MB'));
+    h('div', { class: 'hint small' }, hint || 'PDF หรือรูปภาพ ไม่เกิน 20 MB'));
   input.addEventListener('change', function () {
     var f = input.files[0];
     box.classList.toggle('has-file', !!f);

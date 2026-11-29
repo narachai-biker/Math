@@ -316,3 +316,24 @@ span.staff-photo { display: grid; place-content: center; background: linear-grad
 .folder-link:hover { text-decoration: underline; }
 /* มือถือ: แจ้งเตือนขึ้นด้านบน ไม่บังช่องกรอกในฟอร์มด้านล่าง */
 @media (max-width: 560px) { .toasts { top: 12px; bottom: auto; } }
+
+/* กล่องเลือกไฟล์: label ต้องเป็น block ไม่งั้นกรอบแตกเมื่ออยู่ใน flex */
+.file-drop { display: block; }
+.profile-photo-row .file-drop { padding: 12px; }
+
+/* หน้าโปรไฟล์ครู: ข้อมูลซ้าย ภาพใหญ่ขวา (มือถือ: ภาพบน) */
+.profile-head { align-items: flex-start; justify-content: space-between; }
+.profile-info { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.profile-info .contacts { margin-top: 8px; }
+.profile-photo {
+  flex: none; width: 260px; max-width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: top;
+  border-radius: 16px; background: var(--mint-100); border: 1px solid var(--mint-200);
+}
+.profile-head > .staff-photo { flex: none; }
+@media (max-width: 640px) {
+  .profile-head { flex-direction: column-reverse; align-items: center; text-align: center; }
+  .profile-info { align-items: center; flex-basis: auto; }
+  .profile-photo { width: 220px; }
+}
+.profile-info > .btn { align-self: flex-start; }
+@media (max-width: 640px) { .profile-info > .btn { align-self: center; } }
