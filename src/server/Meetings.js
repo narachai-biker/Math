@@ -35,6 +35,7 @@ function meetingView_(user, m) {
 function meetingFolder_(m) {
   if (m.folderId) { try { return DriveApp.getFolderById(m.folderId); } catch (e) { /* ใช้โฟลเดอร์ใหม่ */ } }
   var f = ensureFolderPath(['ประชุม', String(m.beYear), 'ครั้งที่ ' + m.no + ' (' + formatThaiShort(parseIsoDate(m.date)) + ')']);
+  shareFolderStaff_(f);
   dbUpdate('MEETINGS', m.id, { folderId: f.getId() });
   m.folderId = f.getId();
   return f;
@@ -70,8 +71,12 @@ function apiSaveMeeting(user, p) {
   if (!date) throw new Error('กรุณาระบุวันที่ประชุม');
   var be = toBuddhistYear(date);
   var row = { date: date, beYear: be, time: String(p.time || '').trim(), place: String(p.place || '').trim() };
-  row.no = Number(p.no) || (cur && Number(cur.beYear) === be ? Number(cur.no) : nextMeetingNo_(be));
   var r = withLock(function () {
+    row.no = Number(p.no) || (cur && Number(cur.beYear) === be ? Number(cur.no) : nextMeetingNo_(be));
+    var clash = dbListFresh('MEETINGS').some(function (x) {
+      return Number(x.beYear) === be && Number(x.no) === row.no && (!cur || String(x.id) !== String(cur.id));
+    });
+    if (clash) throw new Error('การประชุมครั้งที่ ' + row.no + '/' + be + ' มีอยู่แล้ว');
     return cur ? dbUpdate('MEETINGS', cur.id, row) : dbInsert('MEETINGS', Object.assign(row, { createdBy: user.email, createdAt: new Date() }));
   });
   if (p.agenda && (p.agenda.upload || p.agenda.url)) {
@@ -87,6 +92,9 @@ function apiAttachMinutes(user, p) {
   if (!isSecretary(user)) throw new Error('ไม่มีสิทธิ์: สำหรับเลขากลุ่มสาระหรือแอดมิน');
   var m = findRow_('MEETINGS', p.id);
   var kind = p.kind === 'doc' ? 'Doc' : 'Pdf';
+  if (kind === 'Pdf' && p.upload && !/pdf/i.test(String(p.upload.mimeType)) && !/\.pdf$/i.test(String(p.upload.name))) {
+    throw new Error('กรุณาแนบไฟล์ PDF (ไฟล์ Word ให้เลือกชนิด "Word")');
+  }
   var a = meetingAttach_(m, p, 'รายงานการประชุมหมวด' + meetingBaseName_(m));
   var patch = {};
   patch['minutes' + kind + 'Url'] = a.url;
@@ -136,7 +144,9 @@ function importMeetingFolder(folderUrl) {
     var key = p.be + '|' + p.no;
     if (existing[key]) continue;
     var g = groups[key] = groups[key] || { beYear: p.be, no: p.no, date: p.date, time: '', place: '', createdBy: user.email, createdAt: new Date() };
-    if (/\.pdf\s*$/i.test(f.getName())) { g.minutesPdfUrl = f.getUrl(); g.minutesPdfFileId = ''; } else { g.minutesDocUrl = f.getUrl(); g.minutesDocFileId = ''; }
+    if (/^\s*วาระ/.test(f.getName())) { g.agendaUrl = f.getUrl(); g.agendaFileId = ''; }
+    else if (/\.pdf\s*$/i.test(f.getName())) { g.minutesPdfUrl = f.getUrl(); g.minutesPdfFileId = ''; }
+    else { g.minutesDocUrl = f.getUrl(); g.minutesDocFileId = ''; }
   }
   var rows = Object.keys(groups).map(function (k) { return groups[k]; });
   dbInsertMany('MEETINGS', rows);

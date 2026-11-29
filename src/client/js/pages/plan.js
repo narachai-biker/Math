@@ -22,7 +22,7 @@ function openProjectForm(fiscalYear, existing) {
   var x = existing || {};
   var name = h('input', { class: 'input', required: true, value: x.name || '', placeholder: 'ชื่อโครงการ' });
   var order = h('input', { class: 'input', type: 'number', min: 1, value: x.order || '' , placeholder: 'เว้นว่าง = ต่อท้าย' });
-  var year = h('input', { class: 'input', type: 'number', min: 2500, max: 2700, value: x.fiscalYear || fiscalYear });
+  var year = h('input', { class: 'input', type: 'number', min: 2500, max: 2700, value: x.fiscalYear || fiscalYear, disabled: !!x.id });
   var submit = h('button', { class: 'btn btn-accent', type: 'submit' }, 'บันทึก');
   var md;
   var form = h('form', { onsubmit: function (e) {
@@ -44,6 +44,7 @@ function openActivityForm(plan, project, existing) {
   var budget = h('input', { class: 'input', type: 'number', min: 0, value: a.budget === '' || a.budget === undefined ? '' : a.budget, placeholder: 'เว้นว่าง = ไม่มีงบ' });
   var note = h('input', { class: 'input', value: a.budgetNote || '', placeholder: 'เช่น งบบุคคล' });
   var resp = teacherChecks(a.responsible);
+  var respText = h('input', { class: 'input', value: a.responsibleText || '', placeholder: 'ชื่อผู้รับผิดชอบที่ไม่มีในรายชื่อครู (ไม่บังคับ)' });
   var status = a.status || 'ดำเนินการ';
   var stBox = h('div');
   var drawSt = function () {
@@ -55,14 +56,15 @@ function openActivityForm(plan, project, existing) {
   var form = h('form', { onsubmit: function (e) {
     e.preventDefault();
     busy(submit, 'กำลังบันทึก…', callApi('plan.activity', { id: a.id, projectId: proj.value, code: code.value, name: name.value,
-      strategy: strategy.value, standard: standard.value, budget: budget.value, budgetNote: note.value, responsible: resp.value(), status: status })
+      strategy: strategy.value, standard: standard.value, budget: budget.value, budgetNote: note.value, responsible: resp.value(),
+      responsibleText: respText.value, status: status })
       .then(function () { md.close(); toast('บันทึกแล้ว', 'ok'); refresh(); }).catch(function (err) { toast(err.message, 'error'); }));
   } },
     h('div', { class: 'row-2' }, field('รหัส', code), field('สถานะ', stBox)), field('ชื่อกิจกรรม', name), field('โครงการ', proj),
     h('div', { class: 'row-2' }, field('กลยุทธ์ สพฐ.', strategy), field('มาตรฐานการศึกษาขั้นพื้นฐาน', standard)),
     h('div', { class: 'row-2' }, field('งบประมาณ (บาท)', budget), field('หมายเหตุงบ', note)),
     field('ผู้รับผิดชอบ', resp.el),
-    a.responsibleText ? h('p', { class: 'small muted' }, 'ชื่อที่จับคู่ไม่ได้จากแผนเดิม: ' + a.responsibleText) : null,
+    field('ผู้รับผิดชอบอื่น (พิมพ์ชื่อ)', respText, a.responsibleText ? 'ชื่อนี้จับคู่กับรายชื่อครูไม่ได้ ถ้าติ๊กครูคนนั้นด้านบนแล้ว ให้ลบชื่อในช่องนี้ออก' : null),
     h('div', { class: 'card-actions' }, a.id ? h('button', { class: 'btn btn-danger btn-sm', type: 'button', onclick: function () {
       confirmDialog('ลบกิจกรรม ' + a.code + ' ออกจากแผนปีนี้? (ถ้าเพียงหยุดทำ ให้เลือกสถานะ "ยุติ" แทน)', 'ลบ').then(function (ok) {
         if (ok) callApi('plan.activityDelete', { id: a.id }).then(function () { md.close(); toast('ลบแล้ว', 'ok'); refresh(); }).catch(function (er) { toast(er.message, 'error'); });

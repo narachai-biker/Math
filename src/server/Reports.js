@@ -104,7 +104,7 @@ function apiExportReport(user, p) {
   var pairs = function (obj) { return Object.keys(obj).map(function (k) { return [k, obj[k]]; }); };
   put('สรุป', [['หัวข้อ', label], ['การประชุม (ครั้ง)', r.meetings], ['ข่าว', r.news], ['กิจกรรมในปฏิทิน', r.events],
     ['รางวัล', r.awards.total], ['ผลงานครู', r.works.total]].concat(r.plan ? [['งบประมาณแผนปฏิบัติการ', r.plan.budget],
-    ['กิจกรรมส่งสรุปแล้ว', r.plan.summarized + '/' + r.plan.activities]] : []));
+    ['กิจกรรมส่งสรุปแล้ว', r.plan.summarized, r.plan.activities]] : []).map(function (row) { while (row.length < 3) row.push(''); return row; }));
   put('ชั่วโมงอบรม', [['ครู', 'จำนวนครั้ง', 'ชั่วโมงรวม']].concat(r.trainings.map(function (t) { return [t.name, t.count, t.hours]; })));
   put('รางวัล', [['ระดับ', 'จำนวน']].concat(pairs(r.awards.byLevel)).concat([['', ''], ['ผู้ได้รับ', 'จำนวน']]).concat(pairs(r.awards.byRecipient)));
   put('ผลงาน', [['ประเภท', 'จำนวน']].concat(pairs(r.works.byType)));
@@ -113,12 +113,13 @@ function apiExportReport(user, p) {
   if (r.plan) put('แผนปฏิบัติการ', [['รหัส', 'กิจกรรม', 'งบประมาณ', 'ผู้รับผิดชอบ', 'สถานะ', 'ส่งสรุป']]
     .concat(r.plan.rows.map(function (a) { return [a.code, a.name, a.budget, a.responsible, a.status, a.summarized ? 'ส่งแล้ว' : 'ยังไม่ส่ง']; })));
   put('เอกสาร', [['หมวด', 'จำนวน']].concat(pairs(r.docs)));
-  var first = ss.getSheetByName('Sheet1') || ss.getSheetByName('ชีต1');
+  var first = ss.getSheetByName('Sheet1') || ss.getSheetByName('ชีต1') || ss.getSheetByName('แผ่นงาน1');
   if (first && ss.getSheets().length > 1) ss.deleteSheet(first);
   try {
     var file = DriveApp.getFileById(ss.getId());
+    file.addEditor(user.email); // แอดมินที่กดส่งออกเปิดไฟล์ได้ (ไฟล์สร้างในบัญชีเจ้าของเว็บ)
     if (typeof file.moveTo === 'function') file.moveTo(ensureFolderPath(['รายงาน']));
-  } catch (e) { console.warn('ย้ายไฟล์รายงานไม่สำเร็จ: ' + e.message); }
+  } catch (e) { console.warn('ย้าย/แชร์ไฟล์รายงานไม่สำเร็จ: ' + e.message); }
   logAction(user, 'create', 'REPORT', label);
   return { url: ss.getUrl(), name: ss.getName() };
 }

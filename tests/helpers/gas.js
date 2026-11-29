@@ -141,6 +141,7 @@ function makeDrive(opts, ids) {
       },
       getSharingAccess: () => (rec.sharing ? rec.sharing.access : Access.PRIVATE),
       setTrashed: (t) => { rec.trashed = t; return base; },
+      addEditor: (email) => { rec.editors = (rec.editors || []).concat([email]); return base; },
       isTrashed: () => !!rec.trashed,
       getParents: () => iter(rec.parent ? [wrap(items.get(rec.parent))] : []),
     };

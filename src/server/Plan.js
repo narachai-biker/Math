@@ -38,7 +38,7 @@ function matchTeacherName_(name, users) {
   var exact = cands.filter(function (c) { return c.n.first === want.first && c.n.last === want.last; });
   if (exact.length === 1) return exact[0].email;
   var prefix = cands.filter(function (c) {
-    return c.n.first === want.first && want.last && (c.n.last.indexOf(want.last) === 0 || want.last.indexOf(c.n.last) === 0);
+    return c.n.first === want.first && want.last && c.n.last && (c.n.last.indexOf(want.last) === 0 || want.last.indexOf(c.n.last) === 0);
   });
   if (prefix.length === 1) return prefix[0].email;
   var first = cands.filter(function (c) { return c.n.first === want.first; });
@@ -98,9 +98,12 @@ function apiSaveProject(user, p) {
   var row = { fiscalYear: Number(p.fiscalYear), name: requireText_(p.name, 'กรุณากรอกชื่อโครงการ') };
   if (!(row.fiscalYear >= 2500)) throw new Error('กรุณาระบุปีงบประมาณ');
   if (p.id) {
-    findRow_('PLAN_PROJECTS', p.id);
+    var cur = findRow_('PLAN_PROJECTS', p.id);
+    if (Number(cur.fiscalYear) !== row.fiscalYear) throw new Error('เปลี่ยนปีงบประมาณของโครงการไม่ได้ (ใช้ "คัดลอกไปปีถัดไป" แทน)');
     if (p.order !== undefined) row.order = Number(p.order) || 0;
-    return dbUpdate('PLAN_PROJECTS', p.id, row);
+    var u = dbUpdate('PLAN_PROJECTS', p.id, row);
+    logAction(user, 'update', 'PLAN_PROJECTS', p.id);
+    return u;
   }
   row.order = Number(p.order) || dbList('PLAN_PROJECTS').filter(function (x) { return Number(x.fiscalYear) === row.fiscalYear; }).length + 1;
   var r = dbInsert('PLAN_PROJECTS', row);
@@ -127,12 +130,13 @@ function apiSaveActivity(user, p) {
     strategy: String(p.strategy || '').trim(), standard: String(p.standard || '').trim(),
     budget: p.budget === '' || p.budget === undefined || p.budget === null ? '' : Number(p.budget) || 0,
     budgetNote: String(p.budgetNote || '').trim(), responsible: resp.join(','),
+    responsibleText: p.responsibleText !== undefined ? String(p.responsibleText).trim() : (cur ? cur.responsibleText : ''),
     status: ACTIVITY_STATUS.indexOf(p.status) >= 0 ? p.status : 'ดำเนินการ',
   };
   if (p.order !== undefined) row.order = Number(p.order) || 0;
   var r = cur ? dbUpdate('PLAN_ACTIVITIES', cur.id, row) : dbInsert('PLAN_ACTIVITIES', Object.assign(row, {
     order: row.order || dbList('PLAN_ACTIVITIES').filter(function (a) { return a.projectId === proj.id; }).length + 1,
-    responsibleText: '', folderId: '', summaryUrl: '', summaryFileId: '', summaryAt: '' }));
+    folderId: '', summaryUrl: '', summaryFileId: '', summaryAt: '' }));
   logAction(user, cur ? 'update' : 'create', 'PLAN_ACTIVITIES', r.id);
   return activityView_(user, r, userNames_());
 }
@@ -180,7 +184,7 @@ function requireActivityUpload_(user, a) {
 
 function activityFolder_(a) {
   if (a.folderId) { try { return DriveApp.getFolderById(a.folderId); } catch (e) { /* สร้างใหม่ */ } }
-  var f = ensureFolderPath(['แผนปฏิบัติการ', String(a.fiscalYear), a.code + ' ' + a.name]);
+  var f = shareFolderStaff_(ensureFolderPath(['แผนปฏิบัติการ', String(a.fiscalYear), a.code + ' ' + a.name]));
   dbUpdate('PLAN_ACTIVITIES', a.id, { folderId: f.getId() });
   a.folderId = f.getId();
   return f;
@@ -218,7 +222,11 @@ function apiSetActivitySummary(user, p) {
 
 /** ใส่แผนปี 2570 ตั้งต้น (เรียกซ้ำได้: ถ้ามีแผนปีนี้แล้วจะไม่เพิ่ม) */
 function seedPlan2570() {
-  if (dbList('PLAN_PROJECTS').some(function (x) { return Number(x.fiscalYear) === 2570; })) {
+  return withLock(seedPlan2570_);
+}
+
+function seedPlan2570_() {
+  if (dbListFresh('PLAN_PROJECTS').some(function (x) { return Number(x.fiscalYear) === 2570; })) {
     return { projects: 0, activities: 0, unmatched: [] };
   }
   var users = departmentUsers_();

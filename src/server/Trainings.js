@@ -157,7 +157,7 @@ function apiCreateTraining(user, p) {
       if (parsed) seqs.push(parsed.seq);
     }
     var seq = nextTrainingSeq(seqs);
-    var folder = parent.createFolder(formatTrainingFolderName(seq, p.title, start));
+    var folder = shareFolderStaff_(parent.createFolder(formatTrainingFolderName(seq, p.title, start)));
     return dbInsert('TRAININGS', {
       seq: seq, title: String(p.title).trim(), organizer: p.organizer || '', place: p.place || '',
       startDate: start, endDate: end, hours: Number(p.hours) || 0,

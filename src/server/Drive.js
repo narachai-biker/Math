@@ -77,6 +77,12 @@ function applySharing(fileOrFolderId, visibility) {
   item.setSharing(DriveApp.Access.DOMAIN_WITH_LINK, DriveApp.Permission.VIEW);
 }
 
+/** โฟลเดอร์ที่ระบบสร้าง: แชร์ให้คนในโรงเรียนที่มีลิงก์เปิดดูได้ (ไม่งั้นปุ่ม "📁 เปิด" จะขอสิทธิ์) */
+function shareFolderStaff_(folder) {
+  try { folder.setSharing(DriveApp.Access.DOMAIN_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { console.warn('shareFolderStaff_: ' + e.message); }
+  return folder;
+}
+
 function trashQuietly_(fileId) {
   if (!fileId) return;
   try { DriveApp.getFileById(fileId).setTrashed(true); } catch (e) { /* ไม่มีสิทธิ์หรือถูกลบแล้ว */ }
