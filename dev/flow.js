@@ -84,3 +84,75 @@ async function run(browser, base, out, problems) {
 }
 
 module.exports = { run };
+
+async function runGrades(browser, base, out, problems) {
+  const check = (cond, msg) => { if (!cond) problems.push('grades flow: ' + msg); else console.log('✓ ' + msg); };
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const open = async (as) => {
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => problems.push('grades flow pageerror: ' + e.message));
+    await p.goto(`${base}/?page=achievement&as=${as}`);
+    await p.waitForSelector('body[data-ready]', { state: 'attached' });
+    await p.waitForTimeout(500);
+    return p;
+  };
+  const statusRows = (p) => p.locator('.section.card table tbody tr', { hasText: 'ค99999' });
+
+  // ครู A กรอก 2 ห้องในฟอร์มเดียว
+  let p = await open('teacher');
+  await p.click('.page-title >> text=+ กรอกผลสัมฤทธิ์');
+  await p.fill('.modal input[list=subject-codes]', 'ค99999');
+  await p.fill('.modal input[placeholder^="เช่น คณิตศาสตร์"]', 'วิชาทดสอบ');
+  await p.selectOption('.modal select >> nth=1', 'ม.6');
+  await p.fill('.modal .room-block >> nth=0 >> input[aria-label="เลขห้อง"]', '1');
+  await p.fill('.modal .room-block >> nth=0 >> input[aria-label="เกรด 4"]', '20');
+  await p.fill('.modal .room-block >> nth=0 >> input[aria-label="เกรด 2"]', '10');
+  await p.click('.modal >> text=+ เพิ่มห้อง');
+  await p.fill('.modal .room-block >> nth=1 >> input[aria-label="เกรด 3"]', '25');
+  check((await p.locator('.modal .room-block >> nth=1 >> input[aria-label="เลขห้อง"]').inputValue()) === '2', 'ห้องถัดไปเติมเลข 2 ให้อัตโนมัติ');
+  check((await p.locator('.modal .room-block >> nth=0 >> .room-total').innerText()) === 'รวม 30 คน', 'แสดงยอดรวมห้องก่อนบันทึก');
+  await p.screenshot({ path: `${out}/flow-grade-form.png`, fullPage: false });
+  await p.click('.modal button[type=submit]');
+  await p.waitForSelector('.toast.ok', { timeout: 10000 });
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  await p.waitForTimeout(800);
+  check(await statusRows(p).count() === 2, 'ตารางสถานะแสดง 2 ห้องที่เพิ่งกรอก');
+  check((await statusRows(p).first().innerText()).includes('ครูสมศรี'), 'ตารางสถานะแสดงชื่อผู้กรอก');
+  check(await statusRows(p).first().locator('button[title="แก้ไข"]').count() === 1, 'ผู้กรอกเห็นปุ่มแก้ไข');
+  await p.screenshot({ path: `${out}/flow-grade-status.png`, fullPage: true });
+
+  // แก้ไขห้อง 1
+  await statusRows(p).first().locator('button[title="แก้ไข"]').click();
+  await p.fill('.modal input[aria-label="เกรด 4"]', '22');
+  await p.click('.modal button[type=submit]');
+  await p.waitForSelector('.toast.ok', { timeout: 10000 });
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  await p.waitForTimeout(800);
+  check((await statusRows(p).first().innerText()).includes('32'), 'แก้ไขแล้วยอดนักเรียนเปลี่ยนเป็น 32');
+  await p.close();
+
+  // ครู B เห็นแต่แก้ไม่ได้ และกรอกห้องซ้ำไม่ได้
+  p = await open('teacher2');
+  check(await statusRows(p).count() === 2, 'ครูคนอื่นเห็นว่ามีข้อมูลแล้ว');
+  check(await statusRows(p).first().locator('button[title="แก้ไข"]').count() === 0, 'ครูคนอื่นไม่เห็นปุ่มแก้ไข');
+  await p.click('.page-title >> text=+ กรอกผลสัมฤทธิ์');
+  await p.fill('.modal input[list=subject-codes]', 'ค99999');
+  await p.fill('.modal input[placeholder^="เช่น คณิตศาสตร์"]', 'วิชาทดสอบ');
+  await p.selectOption('.modal select >> nth=1', 'ม.6');
+  await p.fill('.modal input[aria-label="เลขห้อง"]', '2');
+  await p.fill('.modal input[aria-label="เกรด 4"]', '1');
+  await p.click('.modal button[type=submit]');
+  await p.waitForSelector('.toast', { timeout: 10000 }).catch(() => {});
+  const dupToasts = await p.locator('.toast').allInnerTexts();
+  check(dupToasts.some((t) => t.includes('มีข้อมูลแล้ว (กรอกโดย ครูสมศรี)')), 'กรอกห้องซ้ำขึ้นข้อความว่าใครกรอกไว้แล้ว ' + JSON.stringify(dupToasts));
+  if (!dupToasts.length) await p.screenshot({ path: `${out}/flow-dup-debug.png` });
+  await p.close();
+
+  // บุคคลทั่วไปไม่เห็นตารางสถานะ
+  p = await open('public');
+  check(await p.locator('text=สถานะการกรอกข้อมูล').count() === 0, 'บุคคลทั่วไปไม่เห็นตารางสถานะการกรอก');
+  await p.close();
+  await ctx.close();
+}
+
+module.exports.runGrades = runGrades;

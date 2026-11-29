@@ -1,6 +1,6 @@
 // ข้อมูลตัวอย่างสำหรับจำลองเว็บในเครื่อง: รันโค้ดเซิร์ฟเวอร์จริงในบริการ Google จำลอง
 const { loadServer } = require('../tests/helpers/gas');
-const { lowerM3, upperM4 } = require('../tests/fixtures/grades-1-2569');
+const { lowerM3, upperM4, toRecords } = require('../tests/fixtures/grades-1-2569');
 
 const EMAILS = {
   public: '',
@@ -24,23 +24,25 @@ function shift(table, k) {
   });
 }
 
-function gradeFile(id, term, year, level, sheets) {
-  return { id, name: `ผลสัมฤทธิ์ทางการเรียนกลุ่มสาระฯคณิตศาสตร์ ${term}/${year} (${level})`, sheets };
-}
-
 function createPreviewServer() {
   const terms = [[1, 2568, 3], [2, 2568, 2], [1, 2569, 0]];
-  const files = [];
+  const SUBJECTS = [
+    ['ค21101', 'คณิตศาสตร์พื้นฐาน 1', 'ม.1', lowerM3, 1, 'a@smschool.ac.th'],
+    ['ค22101', 'คณิตศาสตร์พื้นฐาน 3', 'ม.2', lowerM3, 2, 'b@smschool.ac.th'],
+    ['ค23101', 'คณิตศาสตร์พื้นฐาน 5', 'ม.3', lowerM3, 0, 'a@smschool.ac.th'],
+    ['ค22201', 'คณิตศาสตร์เพิ่มเติม 1', 'ม.2', lowerM3, 4, 'c@smschool.ac.th'],
+    ['ค31101', 'คณิตศาสตร์พื้นฐาน 1', 'ม.4', upperM4, 0, 'b@smschool.ac.th'],
+    ['ค32101', 'คณิตศาสตร์พื้นฐาน 3', 'ม.5', upperM4, 1, 'narachai@smschool.ac.th'],
+    ['ค33101', 'คณิตศาสตร์พื้นฐาน 5', 'ม.6', upperM4, 2, 'c@smschool.ac.th'],
+  ];
+  const gradeRows = [];
   terms.forEach(([term, year, k]) => {
-    files.push(gradeFile(`grades${term}${year}lo`, term, year, 'ม.ต้น', {
-      'พื้นฐาน ม.1': shift(lowerM3, k + 1), 'พื้นฐาน ม.2': shift(lowerM3, k + 2), 'พื้นฐาน ม.3': shift(lowerM3, k),
-      'เพิ่มเติม ม.2': shift(lowerM3, k + 4),
-    }));
-    files.push(gradeFile(`grades${term}${year}up`, term, year, 'ม.ปลาย', {
-      'พื้นฐาน ม.4': shift(upperM4, k), 'พื้นฐาน ม.5': shift(upperM4, k + 1), 'พื้นฐาน ม.6': shift(upperM4, k + 2),
-    }));
+    SUBJECTS.forEach(([code, name, grade, table, off, by]) => {
+      gradeRows.push(...toRecords(shift(table, k + off), { year, term, subjectCode: code, subjectName: name, grade,
+        enteredBy: by, createdAt: new Date('2026-11-20T09:00:00+07:00'), updatedAt: '' }));
+    });
   });
-
+  const files = [];
   const S = loadServer({ email: EMAILS.admin, spreadsheets: files });
   S.setup();
   S.dbInsertMany('USERS', [
@@ -51,7 +53,7 @@ function createPreviewServer() {
   S.dbUpdate = S.dbUpdate; // keep reference
   S.setSetting('BANNER_URL', '/assets/banner.webp');
   S.setSetting('WEB_APP_URL', 'http://localhost:5173/');
-  files.forEach((f) => S.importGradeFile(f.id));
+  S.dbInsertMany('GRADES', gradeRows);
 
   const as = (who) => { S.__setEmail(EMAILS[who]); return S; };
   const doc = (title, category, grade, year, vis) => ({ title, category, subject: 'คณิตศาสตร์พื้นฐาน', grade, term: 1, year,

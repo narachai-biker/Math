@@ -98,6 +98,8 @@ function openQuickAdd() {
   m = openModal('บันทึกงานของฉัน', h('div', { class: 'sheet-list' },
     h('button', { onclick: pick('openTrainingForm') }, h('span', { class: 'ico' }, '🎓'),
       h('span', null, h('b', null, 'บันทึกการอบรม / เกียรติบัตร'), h('br'), h('span', { class: 'small muted' }, 'ถ่ายรูปเกียรติบัตรแล้วกรอกรายละเอียด'))),
+    h('button', { onclick: pick('openGradeForm') }, h('span', { class: 'ico' }, '📊'),
+      h('span', null, h('b', null, 'กรอกผลสัมฤทธิ์'), h('br'), h('span', { class: 'small muted' }, 'จำนวนนักเรียนแต่ละเกรด ได้หลายห้องพร้อมกัน'))),
     h('button', { onclick: pick('openDocForm') }, h('span', { class: 'ico' }, '📄'),
       h('span', null, h('b', null, 'เพิ่มเอกสาร'), h('br'), h('span', { class: 'small muted' }, 'แผนการสอน ใบงาน ข้อสอบ ฯลฯ')))));
 }

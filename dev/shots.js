@@ -18,7 +18,11 @@ async function main() {
   const problems = [];
   try {
     if ('flow' in args) {
-      await require('./flow').run(browser, `http://localhost:${PORT}`, OUT, problems);
+      const flow = require('./flow');
+      const which = args.flow || 'all';
+      if (which === 'all' || which === 'basic') await flow.run(browser, `http://localhost:${PORT}`, OUT, problems);
+      if (which === 'all' || which === 'grades') await flow.runGrades(browser, `http://localhost:${PORT}`, OUT, problems);
+      if ((which === 'all' || which === 'staff') && flow.runStaff) await flow.runStaff(browser, `http://localhost:${PORT}`, OUT, problems);
     } else {
       for (const vp of VIEWPORTS) {
         const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1 });

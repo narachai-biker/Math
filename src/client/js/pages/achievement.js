@@ -68,7 +68,7 @@ function chartCard(title, subtitle, legendEl, drawChart, tableEl, tall) {
 
 function achievementPanel(root, ctx, opts) {
   opts = opts || {};
-  var state = { filter: Object.assign({ level: 'all', grade: 'all', subjectType: 'all' }, opts.filter || {}), compare: null };
+  var state = { filter: Object.assign({ level: 'all', grade: 'all', subject: 'all' }, opts.filter || {}), compare: null };
   var wrap = h('div');
   root.appendChild(wrap);
 
@@ -99,7 +99,8 @@ function achievementPanel(root, ctx, opts) {
       selectEl(LEVEL_OPTIONS, f.level || 'all', function (v) { setFilter('level', v); }, { 'aria-label': 'ระดับ' }));
     if (!opts.compact) {
       row.appendChild(selectEl([{ value: 'all', label: 'ทุกชั้น' }].concat(grades), f.grade || 'all', function (v) { setFilter('grade', v); }, { 'aria-label': 'ชั้น' }));
-      row.appendChild(selectEl([{ value: 'all', label: 'ทุกประเภทวิชา' }].concat(o.subjectTypes), f.subjectType || 'all', function (v) { setFilter('subjectType', v); }, { 'aria-label': 'ประเภทวิชา' }));
+      row.appendChild(selectEl([{ value: 'all', label: 'ทุกวิชา' }].concat(o.subjects.map(function (s) { return { value: s.code, label: s.code + ' ' + s.name }; })),
+        f.subject || 'all', function (v) { setFilter('subject', v); }, { 'aria-label': 'วิชา' }));
       if (!state.compare) {
         row.appendChild(h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: function () {
           var prevYear = o.years.filter(function (y) { return y < f.year; })[0];
@@ -124,7 +125,8 @@ function achievementPanel(root, ctx, opts) {
   function draw(data) {
     clear(wrap);
     if (!data.options.years.length) {
-      wrap.appendChild(h('div', { class: 'card' }, emptyState('ยังไม่มีข้อมูลผลสัมฤทธิ์ ผู้ดูแลนำเข้าได้จากเมนู "🧮 เว็บกลุ่มสาระ" ใน Google Sheet')));
+      wrap.appendChild(h('div', { class: 'card' }, emptyState('ยังไม่มีข้อมูลผลสัมฤทธิ์',
+        ctx.user.isTeacher ? h('button', { class: 'btn btn-accent', onclick: function () { openGradeForm(); } }, '+ กรอกผลสัมฤทธิ์') : null)));
       return;
     }
     state.filter = Object.assign(state.filter, data.filter);
@@ -135,8 +137,7 @@ function achievementPanel(root, ctx, opts) {
 
     var head = h('div', { class: 'section-head' },
       h('h2', null, opts.compact ? 'ผลสัมฤทธิ์ทางการเรียน' : 'ภาพรวม ' + curLabel),
-      data.issues ? h('button', { class: 'warn-chip', type: 'button', onclick: function () { ctx.go('admin'); } },
-        '⚠ พบข้อมูลไม่ตรง ' + data.issues + ' รายการ') : null);
+      null);
     wrap.appendChild(head);
     wrap.appendChild(filtersRow(data));
     if (cmp) wrap.appendChild(h('div', { style: { marginTop: '8px' } }, compareRow(data)));
@@ -186,10 +187,153 @@ function achievementPanel(root, ctx, opts) {
   return load();
 }
 
+/* ===== กรอกผลสัมฤทธิ์ (หลายห้องในฟอร์มเดียว) ===== */
+var GRADE_INPUT_LABELS = ['4', '3.5', '3', '2.5', '2', '1.5', '1', '0', 'ร', 'มส'];
+
+function roomBlock(values, onRemove) {
+  var room = h('input', { class: 'input', type: 'number', min: 1, inputmode: 'numeric', placeholder: 'เช่น 10', value: values.room || '', 'aria-label': 'เลขห้อง' });
+  var total = h('span', { class: 'room-total' });
+  var inputs = GRADE_KEYS.map(function (k, i) {
+    return h('input', { class: 'input grade-input', type: 'number', min: 0, step: 1, inputmode: 'numeric',
+      value: values[k] === undefined || values[k] === 0 && !values.id ? '' : values[k], 'aria-label': 'เกรด ' + GRADE_INPUT_LABELS[i] });
+  });
+  var update = function () {
+    var sum = inputs.reduce(function (s, el) { return s + (Number(el.value) || 0); }, 0);
+    total.textContent = 'รวม ' + sum + ' คน';
+  };
+  inputs.forEach(function (el) { el.addEventListener('input', update); });
+  update();
+  var el = h('div', { class: 'room-block' },
+    h('div', { class: 'room-head' }, h('label', null, 'ห้อง'), room, total,
+      onRemove ? h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'ลบห้องนี้', onclick: onRemove }, '✕') : null),
+    h('div', { class: 'grade-grid' }, inputs.map(function (inp, i) {
+      return h('label', { class: 'grade-cell' }, h('span', null, GRADE_INPUT_LABELS[i]), inp);
+    })));
+  return {
+    el: el,
+    room: room,
+    value: function () {
+      var v = { room: room.value.trim() };
+      GRADE_KEYS.forEach(function (k, i) { v[k] = inputs[i].value.trim(); });
+      return v;
+    },
+  };
+}
+
+/** existing = แถวเดิม (แก้ไขทีละห้อง) หรือไม่ส่ง = กรอกใหม่หลายห้อง */
+function openGradeForm(existing) {
+  var ex = existing || null;
+  var year = h('input', { class: 'input', type: 'number', min: 2500, max: 2700, required: true, value: ex ? ex.year : APP.settings.currentYear });
+  var term = selectEl([{ value: 1, label: 'ภาคเรียน 1' }, { value: 2, label: 'ภาคเรียน 2' }], ex ? ex.term : 1);
+  var listId = 'subject-codes';
+  var code = h('input', { class: 'input', required: true, list: listId, placeholder: 'เช่น ค23101', value: ex ? ex.subjectCode : '' });
+  var name = h('input', { class: 'input', required: true, placeholder: 'เช่น คณิตศาสตร์พื้นฐาน 5', value: ex ? ex.subjectName : '' });
+  var datalist = h('datalist', { id: listId });
+  var subjects = [];
+  callApi('grades.subjects', {}).then(function (list) {
+    subjects = list;
+    list.forEach(function (s) { datalist.appendChild(h('option', { value: s.code }, s.name)); });
+  }).catch(function () {});
+  code.addEventListener('change', function () {
+    var hit = subjects.filter(function (s) { return s.code.toUpperCase() === code.value.trim().toUpperCase(); })[0];
+    if (hit && !name.value.trim()) name.value = hit.name;
+  });
+  var grade = selectEl([{ value: '', label: 'เลือกชั้น' }].concat(['ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6']), ex ? ex.grade : '', null, { required: true });
+  var blocks = [];
+  var roomsBox = h('div', { class: 'rooms' });
+  var addRoom = function (values) {
+    var b;
+    b = roomBlock(values || {}, ex ? null : function () {
+      if (blocks.length === 1) return;
+      blocks.splice(blocks.indexOf(b), 1);
+      b.el.remove();
+    });
+    blocks.push(b);
+    roomsBox.appendChild(b.el);
+    return b;
+  };
+  addRoom(ex || {});
+  var addBtn = ex ? null : h('button', { type: 'button', class: 'btn btn-ghost', onclick: function () {
+    var last = blocks[blocks.length - 1];
+    var next = Number(last && last.room.value) ? Number(last.room.value) + 1 : '';
+    addRoom({ room: next }).room.focus();
+  } }, '+ เพิ่มห้อง');
+  var submit = h('button', { class: 'btn btn-accent', type: 'submit' }, ex ? 'บันทึกการแก้ไข' : 'บันทึก');
+  var m;
+  var form = h('form', { onsubmit: function (e) {
+    e.preventDefault();
+    var head = { year: year.value, term: term.value, subjectCode: code.value.trim(), subjectName: name.value.trim(), grade: grade.value };
+    var job = ex
+      ? callApi('grades.update', Object.assign({ id: ex.id }, head, blocks[0].value()))
+      : callApi('grades.save', Object.assign(head, { rooms: blocks.map(function (b) { return b.value(); }) }));
+    busy(submit, 'กำลังบันทึก…', job.then(function (r) {
+      m.close();
+      toast(ex ? 'บันทึกการแก้ไขแล้ว' : 'บันทึกแล้ว ' + r.added + ' ห้อง', 'ok');
+      if (APP.page === 'achievement' || APP.page === 'home') refresh();
+    }).catch(function (err) { toast(err.message, 'error'); }));
+  } },
+    h('div', { class: 'row-2' }, field('ปีการศึกษา', year), field('ภาคเรียน', term)),
+    h('div', { class: 'row-2' }, field('รหัสวิชา', h('div', null, code, datalist)), field('ระดับชั้น', grade)),
+    field('ชื่อวิชา', name),
+    h('div', { class: 'field' }, h('label', null, ex ? 'จำนวนนักเรียนแต่ละเกรด' : 'จำนวนนักเรียนแต่ละเกรด (กรอกได้หลายห้อง ช่องว่าง = 0)'), roomsBox),
+    addBtn ? h('div', { style: { marginBottom: '12px' } }, addBtn) : null,
+    h('div', { class: 'card-actions' }, submit));
+  m = openModal(ex ? 'แก้ไขผลสัมฤทธิ์ ' + ex.grade + '/' + ex.room : 'กรอกผลสัมฤทธิ์', form);
+}
+
+/** ตารางสถานะการกรอก (เห็นเฉพาะครู) */
+function gradeEntryStatus(root, ctx) {
+  var p = {};
+  var box = h('div', { class: 'section card' });
+  root.appendChild(box);
+  function load() {
+    clear(box).appendChild(h('h3', null, 'สถานะการกรอกข้อมูล'));
+    box.appendChild(loading());
+    return callApi('grades.list', p).then(function (data) {
+      clear(box);
+      box.appendChild(h('div', { class: 'chart-card-head' },
+        h('div', null, h('h3', null, '📋 สถานะการกรอกข้อมูล'), h('div', { class: 'small muted' }, '🔒 เห็นเฉพาะครูในกลุ่มสาระ')),
+        h('button', { class: 'btn btn-accent btn-sm', onclick: function () { openGradeForm(); } }, '+ กรอกผลสัมฤทธิ์')));
+      var years = data.years.length ? data.years : [APP.settings.currentYear];
+      box.appendChild(h('div', { class: 'filters', style: { margin: '10px 0' } },
+        selectEl(years.map(function (y) { return { value: y, label: 'ปีการศึกษา ' + y }; }), data.year || years[0],
+          function (v) { p.year = Number(v); load(); }, { 'aria-label': 'ปีการศึกษาของสถานะ' }),
+        selectEl([1, 2].map(function (t) { return { value: t, label: 'ภาคเรียน ' + t }; }), data.term || 1,
+          function (v) { p.term = Number(v); p.year = p.year || data.year; load(); }, { 'aria-label': 'ภาคเรียนของสถานะ' }),
+        h('span', { class: 'small muted' }, 'กรอกแล้ว ' + data.items.length + ' ห้อง')));
+      if (!data.items.length) { box.appendChild(h('p', { class: 'muted' }, 'ยังไม่มีการกรอกข้อมูลในภาคเรียนนี้')); return; }
+      box.appendChild(h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
+        h('thead', null, h('tr', null, h('th', null, 'วิชา'), h('th', null, 'ชั้น/ห้อง'), h('th', { class: 'num' }, 'นักเรียน'),
+          h('th', null, 'ผู้กรอก'), h('th', null, 'วันที่'), h('th', null, ''))),
+        h('tbody', null, data.items.map(function (r) {
+          return h('tr', null,
+            h('td', null, r.subjectCode + ' ' + r.subjectName),
+            h('td', null, r.grade + '/' + r.room),
+            h('td', { class: 'num' }, r.total),
+            h('td', null, r.enteredByName),
+            h('td', null, formatThaiDate(r.updatedAt || r.createdAt) + (r.updatedAt ? ' (แก้ไข)' : '')),
+            h('td', null, r.canEdit ? [
+              h('button', { class: 'icon-btn', title: 'แก้ไข', 'aria-label': 'แก้ไข ' + r.grade + '/' + r.room, onclick: function () { openGradeForm(r); } }, '✎'),
+              h('button', { class: 'icon-btn', title: 'ลบ', 'aria-label': 'ลบ ' + r.grade + '/' + r.room, onclick: function () {
+                confirmDialog('ลบข้อมูล ' + r.subjectCode + ' ' + r.grade + '/' + r.room + '?', 'ลบ').then(function (ok) {
+                  if (!ok) return;
+                  callApi('grades.delete', { id: r.id }).then(function () { toast('ลบแล้ว', 'ok'); refresh(); })
+                    .catch(function (e) { toast(e.message, 'error'); });
+                });
+              } }, '🗑')] : null));
+        })))));
+    }).catch(function (e) { clear(box).appendChild(errorBox(e)); });
+  }
+  return load();
+}
+
 registerPage('achievement', {
   render: function (root, ctx) {
-    root.appendChild(h('div', { class: 'page-title' }, h('h1', null, 'สารสนเทศผลสัมฤทธิ์ทางการเรียน')));
+    root.appendChild(h('div', { class: 'page-title' }, h('h1', null, 'สารสนเทศผลสัมฤทธิ์ทางการเรียน'),
+      ctx.user.isTeacher ? h('button', { class: 'btn btn-accent', onclick: function () { openGradeForm(); } }, '+ กรอกผลสัมฤทธิ์') : null));
     root.appendChild(h('p', { class: 'muted small' }, 'ร้อยละคำนวณจากนักเรียนที่มีผลการเรียน (ไม่นับ ร และ มส)'));
-    return achievementPanel(root, ctx, { compact: false });
+    var panel = achievementPanel(root, ctx, { compact: false });
+    var status = ctx.user.isTeacher ? gradeEntryStatus(root, ctx) : null;
+    return Promise.all([panel, status]);
   },
 });
