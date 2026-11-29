@@ -2,7 +2,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadServer } = require('./helpers/gas');
-const { lowerM3 } = require('./fixtures/grades-1-2569');
 
 function ready(opts) {
   const S = loadServer(Object.assign({ email: 'narachai@smschool.ac.th' }, opts || {}));
@@ -73,30 +72,6 @@ test('I3: training certificate upload happens outside the script lock', () => {
   assert.equal(uploadedWhileLocked, false);
 });
 
-// I4
-test('I4: grade parser skips non-room rows and stops on variant total rows', () => {
-  const S = ready();
-  const variant = lowerM3.map((r) => r.slice());
-  variant[14][0] = 'รวมทั้งหมด';
-  assert.equal(S.parseGradeTable(variant).length, 12);
-  const noTotal = lowerM3.filter((r) => String(r[0]).trim() !== 'รวม');
-  const parsed = S.parseGradeTableDetailed(noTotal);
-  assert.equal(parsed.rows.length, 12);
-  assert.equal(parsed.skipped, 3); // the three summary lines
-  const roomText = lowerM3.map((r) => r.slice());
-  roomText[2][0] = 'ม.3/1';
-  assert.equal(S.parseGradeTableDetailed(roomText).rows.length, 11);
-});
-
-test('I4: importGradeFile reports skipped rows', () => {
-  const S = ready({ spreadsheets: [{ id: 'oldGradeFile1', name: 'x 1/2569 (ม.ต้น)',
-    sheets: { 'พื้นฐาน ม.3': lowerM3.filter((r) => String(r[0]).trim() !== 'รวม') } }] });
-  const r = S.importGradeFile('oldGradeFile1');
-  assert.equal(r.added, 12);
-  assert.equal(r.skippedRows, 3);
-});
-
-// I5
 test('I5: joining a legacy training whose folder is read-only falls back to our own folder', () => {
   const S = ready({ driveItems: [
     { id: 'certParent', type: 'folder', name: 'เกียรติบัตรหมวดคณิต', parent: 'root' },
@@ -155,18 +130,6 @@ test('I7: training routes are wired with teacher auth', () => {
   assert.equal(S.ROUTES['trainings.update'].auth, 'teacher');
   assert.equal(S.ROUTES['trainings.leave'].auth, 'teacher');
   assert.equal(S.ROUTES['trainings.delete'].auth, 'teacher');
-});
-
-// Re-graded minors with user-visible effect
-test('commitGradeEntry keeps unfilled template rows', () => {
-  const S = ready({ spreadsheets: [{ id: 'oldGradeFile1', name: 'x 1/2569 (ม.ต้น)', sheets: { 'พื้นฐาน ม.3': lowerM3 } }] });
-  S.importGradeFile('oldGradeFile1');
-  S.prepareGradeEntry({ year: 2569, term: 1 }, { year: 2569, term: 2 });
-  const sheet = S.__spreadsheets.get(S.getSetting('GRADES_FILE_ID')).getSheetByName('กรอกใหม่');
-  sheet.data[1][sheet.data[0].indexOf('4')] = 30;
-  S.dbInvalidate('GRADES_ENTRY');
-  assert.equal(S.commitGradeEntry(), 1);
-  assert.equal(S.dbList('GRADES_ENTRY').length, 11);
 });
 
 test('lock timeouts reach users in Thai', () => {

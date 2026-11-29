@@ -1,16 +1,16 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadServer } = require('./helpers/gas');
-const { lowerM3 } = require('./fixtures/grades-1-2569');
+const { lowerM3, toRecords } = require('./fixtures/grades-1-2569');
 
 function ready() {
-  const S = loadServer({ email: 'narachai@smschool.ac.th',
-    spreadsheets: [{ id: 'oldGradeFile1', name: 'x 1/2569 (ม.ต้น)', sheets: { 'พื้นฐาน ม.3': lowerM3 } }] });
+  const S = loadServer({ email: 'narachai@smschool.ac.th' });
   S.setup();
   S.dbInsertMany('USERS', [
     { email: 'a@smschool.ac.th', name: 'ครู A', role: 'ครู' },
   ]);
-  S.importGradeFile('oldGradeFile1');
+  S.dbInsertMany('GRADES', toRecords(lowerM3, { year: 2569, term: 1, subjectCode: 'ค23101', subjectName: 'พื้นฐาน', grade: 'ม.3',
+    enteredBy: 'a@smschool.ac.th' }));
   return S;
 }
 const as = (S, email) => { S.__setEmail(email); return S; };
@@ -49,12 +49,11 @@ test('file.open returns url for visible docs and counts the open', () => {
   assert.equal(S.openCounts()[saved.id], 1);
 });
 
-test('admin-only route rejects teachers', () => {
+test('admin-only routes reject teachers', () => {
   const S = ready();
-  assert.equal(as(S, 'a@smschool.ac.th').api('achievement.check', {}).ok, false);
-  const r = as(S, 'narachai@smschool.ac.th').api('achievement.check', {});
-  assert.equal(r.ok, true);
-  assert.equal(r.data.length, 5);
+  S.ROUTES['adminonly'] = { auth: 'admin', fn: () => 'ok' };
+  assert.equal(as(S, 'a@smschool.ac.th').api('adminonly', {}).ok, false);
+  assert.equal(as(S, 'narachai@smschool.ac.th').api('adminonly', {}).data, 'ok');
 });
 
 test('bootstrap returns user, settings and categories for anyone', () => {

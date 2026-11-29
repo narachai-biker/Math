@@ -75,12 +75,7 @@ function table_(tableKey) {
   return t;
 }
 
-function dbSpreadsheet(tableKey) {
-  if (table_(tableKey).external) {
-    var id = getSetting('GRADES_FILE_ID');
-    if (!id) throw new Error('ยังไม่ได้ตั้งค่าไฟล์ผลสัมฤทธิ์ (GRADES_FILE_ID) กรุณาเรียก "ตั้งค่าครั้งแรก"');
-    return SpreadsheetApp.openById(id);
-  }
+function dbSpreadsheet() {
   return SpreadsheetApp.getActiveSpreadsheet();
 }
 

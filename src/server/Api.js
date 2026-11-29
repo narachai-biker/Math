@@ -70,7 +70,11 @@ var ROUTES = {
   'trainings.leave': { auth: 'teacher', fn: function (u, p) { return apiLeaveTraining(u, p); } },
   'trainings.delete': { auth: 'teacher', fn: function (u, p) { return apiDeleteTraining(u, p); } },
   'achievement.get': { auth: 'public', fn: function (u, p) { return apiAchievement(u, p); } },
-  'achievement.check': { auth: 'admin', fn: function () { return validateGradeRows(dbList('GRADES')); } },
+  'grades.list': { auth: 'teacher', fn: function (u, p) { return apiListGradeEntries(u, p); } },
+  'grades.save': { auth: 'teacher', fn: function (u, p) { return apiSaveGradeEntry(u, p); } },
+  'grades.update': { auth: 'teacher', fn: function (u, p) { return apiUpdateGradeEntry(u, p); } },
+  'grades.delete': { auth: 'teacher', fn: function (u, p) { return apiDeleteGradeEntry(u, p); } },
+  'grades.subjects': { auth: 'teacher', fn: function () { return apiGradeSubjects(); } },
   'my.items': { auth: 'teacher', fn: function (u) { return apiMyItems(u); } },
   'file.open': { auth: 'public', fn: function (u, p) { return apiOpenFile(u, p); } },
 };

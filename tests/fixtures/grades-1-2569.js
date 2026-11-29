@@ -39,3 +39,20 @@ const upperM4 = HEAD.concat([
 ].map(pad), [['รวม', 277, 77, 26, 25, 32, 41, 35, 41, 0, 6, 0, 2]], tail(201, 77.45, 72.5631));
 
 module.exports = { lowerM3, upperM4 };
+
+// แปลงตารางจากภาพเป็นแถวข้อมูลแบบใหม่ (กรอกผ่านเว็บ): มส(ไม่มีตัว) รวมเข้า มส
+const KEYS = ['g4', 'g35', 'g3', 'g25', 'g2', 'g15', 'g1', 'g0', 'gR', 'gMS'];
+function toRecords(table, extra) {
+  const out = [];
+  for (const line of table.slice(2)) {
+    const a = String(line[0]).trim();
+    if (a.startsWith('รวม')) break;
+    if (!/^\d+$/.test(a)) continue;
+    const r = Object.assign({ room: Number(a) }, extra);
+    KEYS.forEach((k, i) => { r[k] = Number(line[2 + i]) || 0; });
+    r.gMS += Number(line[12]) || 0;
+    out.push(r);
+  }
+  return out;
+}
+module.exports.toRecords = toRecords;

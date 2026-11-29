@@ -81,16 +81,6 @@ test('settings get/set', () => {
   assert.equal(S.dbList('SETTINGS').length, 1);
 });
 
-test('GRADES table opens the spreadsheet named in GRADES_FILE_ID', () => {
-  const S = loadServer({
-    sheets: { 'ตั้งค่า': [['คีย์', 'ค่า'], ['GRADES_FILE_ID', 'g1']] },
-    spreadsheets: [{ id: 'g1', name: 'grades', sheets: { 'ข้อมูล': [['ปีการศึกษา', 'ห้อง', '4'], [2569, 1, 31]] } }],
-  });
-  const rows = S.dbList('GRADES');
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].g4, 31);
-});
-
 test('withLock is re-entrant: nested calls take the script lock once', () => {
   const S = server();
   let waits = 0;

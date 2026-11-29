@@ -8,9 +8,9 @@ var GRADE_FIELDS = [
 ];
 
 var GRADE_RECORD_FIELDS = [
-  ['year', 'ปีการศึกษา'], ['term', 'ภาคเรียน'], ['level', 'ระดับ'], ['grade', 'ชั้น'],
-  ['subjectType', 'ประเภทวิชา'], ['room', 'ห้อง'], ['total', 'จำนวนนักเรียน'],
-].concat(GRADE_FIELDS);
+  ['id', 'id'], ['year', 'ปีการศึกษา'], ['term', 'ภาคเรียน'], ['subjectCode', 'รหัสวิชา'], ['subjectName', 'ชื่อวิชา'],
+  ['grade', 'ชั้น'], ['room', 'ห้อง'],
+].concat(GRADE_FIELDS, [['enteredBy', 'ผู้กรอก'], ['createdAt', 'วันที่บันทึก'], ['updatedAt', 'วันที่แก้ไข']]);
 
 var CONFIG = {
   DOMAIN: 'smschool.ac.th',
@@ -19,11 +19,11 @@ var CONFIG = {
   ROLE: { ADMIN: 'แอดมิน', TEACHER: 'ครู' },
   VIS: { PUBLIC: 'สาธารณะ', STAFF: 'เฉพาะครู' },
   ROOT_FOLDER_NAME: 'เว็บกลุ่มสาระคณิตศาสตร์',
-  GRADES_FILE_NAME: 'ฐานข้อมูลผลสัมฤทธิ์กลุ่มสาระคณิตศาสตร์',
   GRADE_KEYS: GRADE_FIELDS.map(function (f) { return f[0]; }),
   GRADE_LABELS: GRADE_FIELDS.map(function (f) { return f[1]; }),
   DEFAULT_DOC_CATEGORIES: ['หลักสูตรกลุ่มสาระ', 'โครงสร้างรายวิชา', 'แผนการจัดการเรียนรู้', 'ใบงาน/ใบความรู้', 'ข้อสอบเก่า'],
-  SETTING_KEYS: ['ROOT_FOLDER_ID', 'GRADES_FILE_ID', 'CALENDAR_ID', 'CURRENT_ACADEMIC_YEAR', 'BANNER_URL', 'WEB_APP_URL'],
+  GRADE_LEVELS: ['ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6'],
+  SETTING_KEYS: ['ROOT_FOLDER_ID', 'CALENDAR_ID', 'CURRENT_ACADEMIC_YEAR', 'BANNER_URL', 'WEB_APP_URL'],
   TABLES: {
     SETTINGS: { sheet: 'ตั้งค่า', fields: [['key', 'คีย์'], ['value', 'ค่า']] },
     USERS: { sheet: 'ผู้ใช้', fields: [['email', 'อีเมล'], ['name', 'ชื่อ'], ['role', 'บทบาท'], ['duty', 'หน้าที่พิเศษ']] },
@@ -47,11 +47,6 @@ var CONFIG = {
     },
     STATS: { sheet: 'สถิติ', fields: [['date', 'วันที่'], ['type', 'ประเภท'], ['refId', 'id'], ['count', 'จำนวนครั้ง']] },
     LOG: { sheet: 'ประวัติ', fields: [['at', 'เวลา'], ['email', 'อีเมล'], ['action', 'การกระทำ'], ['table', 'แท็บ'], ['refId', 'id']] },
-    GRADES: { sheet: 'ข้อมูล', external: true, fields: GRADE_RECORD_FIELDS },
-    GRADES_ENTRY: { sheet: 'กรอกใหม่', external: true, fields: GRADE_RECORD_FIELDS },
-    GRADES_CHECK: {
-      sheet: 'ตรวจสอบ', external: true,
-      fields: GRADE_RECORD_FIELDS.concat([['sum', 'ผลรวม'], ['diff', 'ส่วนต่าง']]),
-    },
+    GRADES: { sheet: 'ผลสัมฤทธิ์', fields: GRADE_RECORD_FIELDS },
   },
 };
