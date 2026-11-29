@@ -487,3 +487,49 @@ async function runAdmin(browser, base, out, problems) {
 }
 
 module.exports.runAdmin = runAdmin;
+
+async function runContact(browser, base, out, problems) {
+  const check = (cond, msg) => { if (!cond) problems.push('contact flow: ' + msg); else console.log('✓ ' + msg); };
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const open = async (page, as, vp) => {
+    const p = await ctx.newPage();
+    if (vp) await p.setViewportSize(vp);
+    p.on('pageerror', (e) => problems.push('contact flow pageerror: ' + e.message));
+    await p.goto(`${base}/?page=${page}&as=${as}`);
+    await p.waitForSelector('body[data-ready]', { state: 'attached' });
+    return p;
+  };
+  let p = await open('contact', 'public');
+  check(await p.locator('text=กล่องข้อความ').count() === 0, 'บุคคลทั่วไปไม่เห็นกล่องข้อความ');
+  await p.fill('textarea[placeholder="พิมพ์คำถามหรือข้อความ"]', 'คำถามทดสอบจากผู้ปกครอง');
+  await p.click('button:text-is("ส่งข้อความ")');
+  await p.waitForSelector('.toast.ok', { state: 'attached', timeout: 10000 });
+  await p.close();
+  p = await open('contact', 'admin', { width: 1400, height: 900 });
+  check((await p.locator('.nav-badge').first().innerText()) === '2', 'แอดมินเห็นป้ายข้อความใหม่ 2 ข้อความ');
+  const item = p.locator('.inbox-item', { hasText: 'คำถามทดสอบจากผู้ปกครอง' });
+  await item.locator('textarea').fill('คำตอบทดสอบ');
+  await item.locator('input[type=checkbox]').check();
+  await item.locator('text=บันทึกคำตอบ').click();
+  await p.waitForSelector('.toast.ok', { state: 'attached', timeout: 10000 });
+  await p.screenshot({ path: `${out}/flow-inbox.png`, fullPage: true });
+  await p.close();
+  p = await open('contact', 'public');
+  await p.locator('details.faq summary', { hasText: 'คำถามทดสอบจากผู้ปกครอง' }).click();
+  check((await p.locator('details.faq', { hasText: 'คำถามทดสอบจากผู้ปกครอง' }).innerText()).includes('คำตอบทดสอบ'), 'คำถามที่ตอบแล้วขึ้นใน FAQ');
+  await p.close();
+  p = await open('report', 'admin', { width: 1280, height: 900 });
+  check(await p.locator('h2', { hasText: 'สรุปกลุ่มสาระการเรียนรู้คณิตศาสตร์' }).count() === 1, 'หน้ารายงานประจำปีแสดงผล');
+  await p.click('.segmented button:text-is("ปีงบประมาณ"), .seg button:text-is("ปีงบประมาณ")');
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  await p.waitForTimeout(400);
+  check((await p.locator('main').innerText()).includes('แผนปฏิบัติการ'), 'รายงานปีงบประมาณมีส่วนแผนปฏิบัติการ');
+  await p.screenshot({ path: `${out}/flow-report.png`, fullPage: true });
+  await p.close();
+  p = await open('report', 'public');
+  check((await p.locator('main').innerText()).includes('กรุณาเข้าสู่ระบบ'), 'บุคคลทั่วไปดูรายงานไม่ได้');
+  await p.close();
+  await ctx.close();
+}
+
+module.exports.runContact = runContact;

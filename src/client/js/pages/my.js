@@ -18,6 +18,17 @@ registerPage('my', {
           c.appendChild(trainingActions(t, ctx));
           return c;
         })) : emptyState('ยังไม่มีการอบรมที่บันทึกไว้', h('button', { class: 'btn btn-accent', onclick: openTrainingForm }, '+ บันทึกการอบรมแรก'))));
+      var acts = data.activities || [];
+      if (acts.length) box.appendChild(h('div', { class: 'section' },
+        h('div', { class: 'section-head' }, h('h2', null, 'กิจกรรมตามแผนที่ฉันรับผิดชอบ (' + acts.length + ')'),
+          h('button', { class: 'link-btn', type: 'button', onclick: function () { ctx.go('plan'); } }, 'ไปหน้าแผนปฏิบัติการ →')),
+        h('div', { class: 'grid grid-2' }, acts.map(function (a) {
+          return h('div', { class: 'card' }, h('b', null, a.code + ' ' + a.name), h('div', { class: 'small muted' }, 'ปีงบประมาณ ' + a.fiscalYear + (a.status === 'ยุติ' ? ' · ยุติ' : '')),
+            h('div', { class: 'card-actions', style: { justifyContent: 'flex-start', marginTop: '8px', flexWrap: 'wrap' } },
+              a.summaryUrl ? h('a', { class: 'summary-ok', href: a.summaryUrl, target: '_blank', rel: 'noopener' }, '✅ ส่งสรุปแล้ว')
+                : h('button', { class: 'btn btn-accent btn-sm', onclick: function () { openSummaryForm(a); } }, '📄 ส่งสรุปกิจกรรม'),
+              h('button', { class: 'btn btn-ghost btn-sm', onclick: function () { uploadDocs(a); } }, '📁 อัปโหลดเอกสาร')));
+        }))));
       box.appendChild(h('div', { class: 'section' },
         h('div', { class: 'section-head' }, h('h2', null, 'เอกสารของฉัน (' + data.docs.length + ')'),
           h('button', { class: 'btn btn-sm', onclick: function () { openDocForm(); } }, '+ เพิ่มเอกสาร')),

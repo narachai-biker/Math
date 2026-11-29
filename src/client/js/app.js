@@ -13,8 +13,8 @@ var NAV = [
     { page: 'meetings', label: 'การประชุม' }, { page: 'plan', label: 'แผนปฏิบัติการ' }, { page: 'report', label: 'รายงานประจำปี' }] },
   { page: 'staff', label: 'บุคลากร' },
   { page: 'contact', label: 'ติดต่อ' },
-  { page: 'my', label: 'งานของฉัน', role: 'teacher' },
-  { page: 'admin', label: 'ผู้ดูแล', role: 'admin' },
+  { page: 'my', label: 'งานของฉัน', role: 'teacher', userMenu: true },
+  { page: 'admin', label: 'ผู้ดูแล', role: 'admin', userMenu: true },
 ];
 
 function navAllowed(item) {
@@ -43,12 +43,12 @@ function navLink(item) {
   return h('a', {
     href: '#', class: APP.page === item.page ? 'active' : '',
     onclick: function (e) { e.preventDefault(); go(item.page); },
-  }, item.label);
+  }, item.label, item.page === 'contact' && APP.inboxNew ? h('span', { class: 'nav-badge', title: 'ข้อความใหม่' }, String(APP.inboxNew)) : null);
 }
 
 /** drawer=true: เมนูมือถือ แสดงกลุ่มเป็นหัวข้อ + รายการย่อย */
 function navLinks(drawer) {
-  return h('nav', { class: 'nav', 'aria-label': 'เมนูหลัก' }, NAV.filter(navAllowed).map(function (item) {
+  return h('nav', { class: 'nav', 'aria-label': 'เมนูหลัก' }, NAV.filter(navAllowed).filter(function (item) { return drawer || !item.userMenu; }).map(function (item) {
     if (!item.items) return navLink(item);
     var active = item.items.some(function (i) { return i.page === APP.page; });
     if (drawer) {
@@ -84,11 +84,23 @@ function searchBox() {
     h('button', { type: 'submit', 'aria-label': 'ค้นหา' }, '🔍'));
 }
 
-function userChip() {
+function userChip(inDrawer) {
   var u = APP.user;
-  return h('div', { class: 'userchip', title: u.email ? u.name + ' (' + u.email + ')' : 'ยังไม่ได้เข้าสู่ระบบด้วยบัญชีโรงเรียน' },
+  var chip = h('div', { class: 'userchip', title: u.email ? u.name + ' (' + u.email + ')' : 'ยังไม่ได้เข้าสู่ระบบด้วยบัญชีโรงเรียน' },
     h('span', { class: 'avatar' }, u.isTeacher ? initials(u.name) : '👤'),
-    h('span', { class: 'uname' }, u.isTeacher ? u.name : 'บุคคลทั่วไป'));
+    h('span', { class: 'uname' }, u.isTeacher ? u.name : 'บุคคลทั่วไป'), u.isTeacher && !inDrawer ? ' ▾' : null);
+  var items = NAV.filter(navAllowed).filter(function (i) { return i.userMenu; });
+  if (inDrawer || !items.length) return chip;
+  // เมนูผู้ใช้: งานของฉัน / ผู้ดูแล (ลดความแน่นของแถบเมนูหลัก)
+  var wrap = h('div', { class: 'nav-group user-group' });
+  var btn = h('button', { type: 'button', class: 'user-btn', 'aria-haspopup': 'true', 'aria-label': 'เมนูผู้ใช้',
+    onclick: function (e) { e.stopPropagation(); wrap.classList.toggle('open'); } }, chip);
+  wrap.appendChild(btn);
+  wrap.appendChild(h('div', { class: 'nav-menu user-menu', role: 'menu' }, items.map(function (i) {
+    return h('a', { href: '#', class: APP.page === i.page ? 'active' : '', onclick: function (e) { e.preventDefault(); go(i.page); } }, i.label,
+      i.page === 'admin' && APP.inboxNew ? h('span', { class: 'nav-badge' }, String(APP.inboxNew)) : null);
+  })));
+  return wrap;
 }
 
 function renderTopbar() {
@@ -98,9 +110,11 @@ function renderTopbar() {
       h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, '∑'),
       h('span', { class: 'brand-text' }, h('b', null, 'กลุ่มสาระการเรียนรู้คณิตศาสตร์'),
         h('span', null, 'โรงเรียนบางปลาม้า "สูงสุมารผดุงวิทย์"'))),
-    navLinks(), searchBox(), userChip(),
+    navLinks(),
+    h('button', { class: 'search-icon', type: 'button', 'aria-label': 'ค้นหา', title: 'ค้นหา', onclick: function () { go('docs', { focusSearch: true }); } }, '🔍'),
+    userChip(false),
     h('button', { class: 'menu-btn', 'aria-label': 'เมนู', onclick: function () { bar.classList.toggle('open'); } }, '☰')));
-  bar.appendChild(h('div', { class: 'drawer' }, navLinks(true), searchBox(), userChip()));
+  bar.appendChild(h('div', { class: 'drawer' }, navLinks(true), searchBox(), userChip(true)));
   return bar;
 }
 
@@ -198,6 +212,7 @@ function boot() {
       APP.user = data.user;
       APP.settings = data.settings;
       APP.categories = data.categories;
+      APP.inboxNew = data.inboxNew || 0;
       go(window.__PAGE__ || 'home', window.__ID__ ? { id: window.__ID__ } : {});
     })
     .catch(function (err) {

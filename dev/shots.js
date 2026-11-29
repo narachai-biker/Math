@@ -18,7 +18,7 @@ async function checkHeader(browser, problems) {
     await p.goto(`http://localhost:${PORT}/?page=home&as=admin`);
     await p.waitForSelector('body[data-ready]', { state: 'attached' });
     const r = await p.evaluate((name) => {
-      document.querySelectorAll('.userchip').forEach((c) => { c.lastChild.textContent = name; });
+      document.querySelectorAll('.userchip').forEach((c) => { (c.querySelector('.uname') || c.lastChild).textContent = name; });
       const inner = document.querySelector('.topbar-inner');
       const kids = Array.from(inner.children).filter((el) => getComputedStyle(el).display !== 'none');
       const boxes = kids.map((el) => el.getBoundingClientRect());
@@ -45,6 +45,7 @@ async function main() {
       if (which === 'all' || which === 'basic') await flow.run(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'grades') await flow.runGrades(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'pr') await flow.runPr(browser, `http://localhost:${PORT}`, OUT, problems);
+      if (which === 'all' || which === 'contact') await flow.runContact(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'admin') await flow.runAdmin(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'share') await flow.runShareLink(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'gallery') await flow.runGallery(browser, `http://localhost:${PORT}`, OUT, problems);

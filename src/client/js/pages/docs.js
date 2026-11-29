@@ -101,6 +101,7 @@ function openDocForm(existing) {
 registerPage('docs', {
   render: function (root, ctx) {
     var p = Object.assign({ q: '', category: 'all', subject: 'all', grade: 'all', year: 'all', owner: 'all', sort: 'new' }, ctx.params);
+    delete p.focusSearch;
     root.appendChild(h('div', { class: 'page-title' }, h('h1', null, 'คลังเอกสารวิชาการ'),
       ctx.user.isTeacher ? h('button', { class: 'btn btn-accent', onclick: function () { openDocForm(); } }, '+ เพิ่มเอกสาร') : null));
     var q = h('input', { class: 'input', type: 'search', value: p.q, placeholder: 'ค้นหาชื่อเอกสาร วิชา ชั้น ปี หรือชื่อครู…', 'aria-label': 'ค้นหาเอกสาร' });
@@ -152,6 +153,7 @@ registerPage('docs', {
     }
 
     q.addEventListener('input', debounce(function () { p.q = q.value; load(); trainingMatches(); }, 350));
+    if (ctx.params.focusSearch) setTimeout(function () { q.focus(); }, 50);
     trainingMatches();
     return load();
   },
