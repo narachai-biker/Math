@@ -72,7 +72,11 @@ function openEventForm(existing, presetDate) {
 registerPage('calendar', {
   render: function (root, ctx) {
     var now = new Date();
-    var st = { y: ctx.params.y || now.getFullYear(), m: ctx.params.m === undefined ? now.getMonth() : ctx.params.m, type: 'all', view: 'month' };
+    // เก็บเดือนที่ดูอยู่ใน APP.params เพื่อให้ refresh() หลังบันทึกกลับมาที่เดือนเดิม
+    var st = APP.params;
+    if (st.y === undefined) { st.y = now.getFullYear(); st.m = now.getMonth(); }
+    st.type = st.type || 'all';
+    st.view = st.view || 'month';
     root.appendChild(h('div', { class: 'page-title' }, h('h1', null, 'ปฏิทินกิจกรรม'),
       ctx.user.isTeacher ? h('button', { class: 'btn btn-accent', onclick: function () { openEventForm(); } }, '+ เพิ่มกิจกรรม') : null));
     var controls = h('div', { class: 'filters cal-controls', style: { margin: '14px 0' } });

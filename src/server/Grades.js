@@ -43,7 +43,7 @@ function cleanHeader_(p) {
 function duplicateError_(r, existing) {
   var names = userNames_();
   return new Error('ห้อง ' + r.grade + '/' + r.room + ' วิชา ' + r.subjectCode + ' มีข้อมูลแล้ว (กรอกโดย ' +
-    (names[normEmail_(existing.enteredBy)] || existing.enteredBy) + ') กรุณาแก้ไขรายการเดิมแทน');
+    displayName_({ isTeacher: true }, names, existing.enteredBy) + ') กรุณาแก้ไขรายการเดิมแทน');
 }
 
 function apiSaveGradeEntry(user, p) {
@@ -113,7 +113,7 @@ function apiListGradeEntries(user, p) {
   var items = filterGradeRows(rows, { year: f.year, term: f.term }).map(function (r) {
     return Object.assign({}, r, {
       total: sumKeys_(r, CONFIG.GRADE_KEYS),
-      enteredByName: names[normEmail_(r.enteredBy)] || r.enteredBy,
+      enteredByName: displayName_(user, names, r.enteredBy),
       canEdit: canEdit(user, r, 'enteredBy'),
       createdAt: r.createdAt ? toIsoDate(r.createdAt) : '',
       updatedAt: r.updatedAt ? toIsoDate(r.updatedAt) : '',

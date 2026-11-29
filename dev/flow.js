@@ -379,3 +379,31 @@ async function runGallery(browser, base, out, problems) {
 }
 
 module.exports.runGallery = runGallery;
+
+async function runShareLink(browser, base, out, problems) {
+  const check = (cond, msg) => { if (!cond) problems.push('share flow: ' + msg); else console.log('✓ ' + msg); };
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await p.goto(`${base}/?page=home&as=public`);
+  const list = await p.evaluate(async (b) => (await fetch(b + '/api?as=public', { method: 'POST', body: JSON.stringify({ action: 'news.list', payload: {} }) })).json(), base);
+  const n = list.data.items[0];
+  await p.goto(`${base}/?page=news&id=${n.id}&as=public`);
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  check(await p.locator('.news-detail h1').count() === 1 && (await p.locator('.news-detail h1').innerText()) === n.title, 'ลิงก์ข่าวที่แชร์เปิดตรงข่าวนั้น');
+  await p.goto(`${base}/?page=calendar&as=teacher`);
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  await p.click('button[aria-label="เดือนถัดไป"]');
+  await p.waitForTimeout(400);
+  const title = await p.locator('.cal-title').innerText();
+  await p.locator('.cal-cell:not(.empty)').nth(14).click();
+  await p.waitForTimeout(200);
+  await p.fill('.modal input[placeholder^="เช่น สอบกลางภาค"]', 'กิจกรรมเดือนหน้า');
+  await p.click('.modal button[type=submit]');
+  await p.waitForSelector('.toast.ok', { state: 'attached', timeout: 10000 });
+  await p.waitForSelector('body[data-ready]', { state: 'attached' });
+  await p.waitForTimeout(400);
+  check((await p.locator('.cal-title').innerText()) === title, 'บันทึกแล้วปฏิทินยังอยู่เดือนเดิม');
+  check(await p.locator('.event-chip', { hasText: 'กิจกรรมเดือนหน้า' }).count() === 1, 'กิจกรรมที่เพิ่มในเดือนหน้าแสดงทันที');
+  await p.close();
+}
+
+module.exports.runShareLink = runShareLink;

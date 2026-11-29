@@ -9,8 +9,10 @@ var AUTH_ERROR = 'กรุณาเข้าสู่ระบบด้วย�
 function doGet(e) {
   var page = e && e.parameter && e.parameter.page;
   if (PAGES.indexOf(page) < 0) page = 'home';
+  var id = e && e.parameter && e.parameter.id;
   var tpl = HtmlService.createTemplateFromFile('Index');
   tpl.page = page;
+  tpl.id = /^[A-Za-z0-9_-]{1,40}$/.test(String(id || '')) ? String(id) : '';
   recordHit('page', page);
   return tpl.evaluate()
     .setTitle('กลุ่มสาระการเรียนรู้คณิตศาสตร์')

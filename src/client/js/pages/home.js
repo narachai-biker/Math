@@ -128,7 +128,7 @@ registerPage('home', {
     root.appendChild(homeRecentTrainings(ctx));
     var safe = function (p, fallback) { return p.catch(function () { return fallback; }); };
     var data = Promise.all([
-      safe(callApi('news.list', { limit: 4 }), { items: [], pinned: [] }),
+      safe(callApi('news.list', { limit: 12 }), { items: [], pinned: [] }),
       safe(callApi('links.list', {}), []),
       safe(callApi('events.upcoming', { limit: 5 }), []),
       safe(callApi('awards.list', {}), []),
@@ -136,7 +136,9 @@ registerPage('home', {
       top.appendChild(homeSlider(ctx, r[0].pinned));
       var links = homeLinks(r[1]);
       if (links) linksBox.appendChild(links);
-      newsBox.appendChild(homeNews(ctx, r[0].items));
+      // ข่าวที่ปักหมุดอยู่ในสไลด์แล้ว: ส่วนข่าวล่าสุดแสดงข่าวอื่น (ถ้าข่าวไม่พอ ใช้ข่าวปักหมุดเติม)
+      var others = r[0].items.filter(function (n) { return !n.isPinned; });
+      newsBox.appendChild(homeNews(ctx, others.length ? others : r[0].items));
       twoCol.appendChild(homeEvents(ctx, r[2]));
       twoCol.appendChild(homeAwards(ctx, r[3]));
     });

@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = __dirname;
-const PAGE_TAG = "<script>window.__PAGE__ = '<?= page ?>';</script>";
+const PAGE_TAG = "<script>window.__PAGE__ = '<?= page ?>'; window.__ID__ = '<?= id ?>';</script>";
 const SCRIPT_ORDER = ['api.js', 'ui.js', 'charts.js'];
 
 function listJs(dir) {

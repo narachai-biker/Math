@@ -16,7 +16,7 @@ test('build writes Code.gs, Index.html and appsscript.json', () => {
   assert.match(html, /fonts\.googleapis\.com\/css2\?family=Prompt/);
   assert.match(html, /Chart\.js\/4\.4\.1\/chart\.umd\.min\.js/);
   assert.match(html, /window\.__PAGE__ = '<\?= page \?>'/);
-  assert.equal((html.match(/<\?/g) || []).length, 1, 'only the page template tag');
+  assert.equal((html.match(/<\?/g) || []).length, 2, 'only the page and id template tags');
   assert.ok(!html.includes('/*STYLES*/') && !html.includes('/*SCRIPTS*/'));
   const manifest = JSON.parse(fs.readFileSync(path.join(out, 'appsscript.json'), 'utf8'));
   assert.equal(manifest.webapp.access, 'ANYONE_ANONYMOUS');

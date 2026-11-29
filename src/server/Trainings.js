@@ -53,7 +53,7 @@ function apiListTrainings(user, p) {
   var names = userNames_();
   var trainings = dbList('TRAININGS');
   var people = dbList('TRAINING_PEOPLE').map(function (pp) {
-    return Object.assign({}, pp, { name: names[normEmail_(pp.email)] || pp.email });
+    return Object.assign({}, pp, { name: displayName_(user, names, pp.email) });
   });
   var years = uniq_(trainings.filter(function (t) { return t.startDate; })
     .map(function (t) { return yearOf_(parseIsoDate(t.startDate), yearType); })).sort(function (a, b) { return b - a; });

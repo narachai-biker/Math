@@ -46,6 +46,8 @@ registerPage('works', {
     var list = h('div', { class: 'grid grid-4' });
     root.appendChild(bar);
     root.appendChild(list);
+    if (p.q) root.insertBefore(h('div', { class: 'notice', style: { margin: '10px 0' } }, 'ผลการค้นหา "' + p.q + '" · ',
+      h('button', { class: 'link-btn', type: 'button', onclick: function () { ctx.go('works'); } }, 'ล้างการค้นหา ✕')), list);
     function load() {
       clear(list).appendChild(loading());
       return callApi('works.list', p).then(function (items) {

@@ -98,6 +98,8 @@ registerPage('news', {
     var list = h('div', { class: 'grid grid-news' });
     root.appendChild(bar);
     root.appendChild(list);
+    if (p.q) root.insertBefore(h('div', { class: 'notice', style: { margin: '10px 0' } }, 'ผลการค้นหา "' + p.q + '" · ',
+      h('button', { class: 'link-btn', type: 'button', onclick: function () { ctx.go('news'); } }, 'ล้างการค้นหา ✕')), list);
     function load() {
       clear(bar).appendChild(chips([{ value: 'all', label: 'ทั้งหมด' }].concat(NEWS_CATEGORIES.map(function (c) { return { value: c, label: c }; })),
         p.category, function (v) { p.category = v; load(); }));

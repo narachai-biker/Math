@@ -45,6 +45,7 @@ async function main() {
       if (which === 'all' || which === 'basic') await flow.run(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'grades') await flow.runGrades(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'pr') await flow.runPr(browser, `http://localhost:${PORT}`, OUT, problems);
+      if (which === 'all' || which === 'share') await flow.runShareLink(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'gallery') await flow.runGallery(browser, `http://localhost:${PORT}`, OUT, problems);
       if (which === 'all' || which === 'certs') await flow.runCerts(browser, `http://localhost:${PORT}`, OUT, problems);
       if ((which === 'all' || which === 'staff') && flow.runStaff) await flow.runStaff(browser, `http://localhost:${PORT}`, OUT, problems);

@@ -71,7 +71,7 @@ document.addEventListener('click', function () {
 });
 
 function searchBox() {
-  var input = h('input', { type: 'search', placeholder: 'ค้นหาเอกสาร/การอบรม…', 'aria-label': 'ค้นหา' });
+  var input = h('input', { type: 'search', placeholder: 'ค้นหา…', 'aria-label': 'ค้นหา' });
   var submit = function (e) {
     e.preventDefault();
     var q = input.value.trim();
@@ -195,7 +195,7 @@ function boot() {
       APP.user = data.user;
       APP.settings = data.settings;
       APP.categories = data.categories;
-      go(window.__PAGE__ || 'home');
+      go(window.__PAGE__ || 'home', window.__ID__ ? { id: window.__ID__ } : {});
     })
     .catch(function (err) {
       var app = clear(document.getElementById('app'));

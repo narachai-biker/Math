@@ -9,9 +9,10 @@ const { createPreviewServer, EMAILS } = require('./seed');
 const PORT = Number(process.env.PORT || 5173);
 const CDN_CHART = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
 
-function shim(page) {
+function shim(page, id) {
   return `<script>
 window.__PAGE__ = ${JSON.stringify(page)};
+window.__ID__ = ${JSON.stringify(id || '')};
 (function () {
   var qs = location.search;
   function runner(ok, fail) {
@@ -59,7 +60,7 @@ function start() {
     }
     const page = url.searchParams.get('page') || 'home';
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    res.end(html.replace(PAGE_TAG, () => shim(page)));
+    res.end(html.replace(PAGE_TAG, () => shim(page, url.searchParams.get('id'))));
   });
   return new Promise((resolve) => server.listen(PORT, () => resolve(server)));
 }

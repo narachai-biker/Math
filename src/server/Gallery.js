@@ -2,7 +2,8 @@
  * แกลเลอรี: อัลบั้ม = โฟลเดอร์รูปใน Drive (ลิงก์เดิม หรือโฟลเดอร์ที่ระบบสร้างให้) + วิดีโอฝัง
  */
 var ALBUM_MAX_PHOTOS = 200;
-var ALBUM_CACHE_SECONDS = 600;
+var ALBUM_CACHE_SECONDS = 3600;
+var ALBUM_SCAN_LIMIT = 1000; // ไฟล์ที่อ่านสูงสุดต่อโฟลเดอร์ (กันหน้าแกลเลอรีช้า)
 
 function videoEmbed_(url) {
   var s = String(url || '').trim();
@@ -22,7 +23,8 @@ function albumPhotos_(album) {
   var files = [];
   try {
     var it = DriveApp.getFolderById(album.folderId).getFiles();
-    while (it.hasNext()) {
+    var scanned = 0;
+    while (it.hasNext() && scanned++ < ALBUM_SCAN_LIMIT) {
       var f = it.next();
       if (/^image\//.test(f.getMimeType())) files.push({ id: f.getId(), name: f.getName() });
     }
@@ -70,12 +72,20 @@ function apiSaveAlbum(user, p) {
     videos: String(p.videos || '').split(/\s+/).filter(function (u) { return /^https:\/\//i.test(u); }).join('\n'),
     visibility: cleanVisibility_(p.visibility),
   };
-  if (p.folderUrl) row.folderId = extractDriveId(p.folderUrl);
-  else if (!cur || !cur.folderId) {
-    row.folderId = ensureFolderPath(['แกลเลอรี', row.title + ' (' + formatThaiShort(date) + ')']).getId();
+  if (p.folderUrl) {
+    row.folderId = extractDriveId(p.folderUrl);
+    try {
+      DriveApp.getFolderById(row.folderId).getName();
+    } catch (e) {
+      throw new Error('เปิดโฟลเดอร์นี้ไม่ได้ กรุณาวางลิงก์โฟลเดอร์ (ไม่ใช่ลิงก์ไฟล์) และแชร์โฟลเดอร์ให้บัญชีผู้ดูแลเว็บก่อน');
+    }
+  } else if (!cur || !cur.folderId) {
+    // โฟลเดอร์ใหม่ทุกครั้ง: อัลบั้มชื่อซ้ำจะไม่ปนกัน
+    row.folderId = ensureFolderPath(['แกลเลอรี']).createFolder(row.title + ' (' + formatThaiShort(date) + ')').getId();
   }
   var r;
   if (cur) {
+    if (cur.visibility !== row.visibility && !p.folderUrl) resyncAlbumPhotos_(cur, row.visibility);
     r = dbUpdate('ALBUMS', cur.id, row);
     CacheService.getScriptCache().remove('album:' + cur.id);
     logAction(user, 'update', 'ALBUMS', cur.id);
@@ -84,6 +94,13 @@ function apiSaveAlbum(user, p) {
     logAction(user, 'create', 'ALBUMS', r.id);
   }
   return Object.assign(albumView_(user, r), { folderId: r.folderId });
+}
+
+/** เปลี่ยนการมองเห็นอัลบั้ม: แชร์รูปในโฟลเดอร์ใหม่ทุกรูป (เฉพาะรูปที่ระบบแชร์ได้) */
+function resyncAlbumPhotos_(album, visibility) {
+  albumPhotos_(album).forEach(function (ph) {
+    try { applySharing(ph.id, visibility); } catch (e) { console.warn('resyncAlbumPhotos_: ' + e.message); }
+  });
 }
 
 function apiAddAlbumPhoto(user, p) {

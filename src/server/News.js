@@ -10,7 +10,7 @@ function isPinnedNow_(n, today) {
 function newsView_(user, n, names) {
   return Object.assign({}, n, {
     author: emailFor_(user, n.author),
-    authorName: names[normEmail_(n.author)] || 'ครูกลุ่มสาระคณิตศาสตร์',
+    authorName: displayName_(user, names, n.author),
     canEdit: canEdit(user, n, 'author'),
     isPinned: isPinnedNow_(n),
     pinned: truthy_(n.pinned),

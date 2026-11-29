@@ -49,15 +49,24 @@ function docFacets(docs) {
 
 function userNames_() {
   var names = {};
-  dbList('USERS').forEach(function (u) { names[normEmail_(u.email)] = String(u.name || u.email); });
+  dbList('USERS').forEach(function (u) {
+    var n = String(u.name || '').trim();
+    if (n) names[normEmail_(u.email)] = n;
+  });
   return names;
+}
+
+/** ชื่อที่แสดง: ถ้าไม่มีชื่อ ครูเห็นอีเมล บุคคลทั่วไปเห็นชื่อกลาง (ไม่เปิดเผยอีเมล) */
+function displayName_(user, names, email) {
+  var e = normEmail_(email);
+  return names[e] || (user && user.isTeacher ? e : 'ครูกลุ่มสาระคณิตศาสตร์');
 }
 
 function decorateDocs_(user, docs) {
   var names = userNames_();
   return docs.map(function (d) {
     return Object.assign({}, d, {
-      ownerName: names[normEmail_(d.owner)] || d.owner,
+      ownerName: displayName_(user, names, d.owner),
       canEdit: canEdit(user, d),
       createdAt: d.createdAt ? toIsoDate(d.createdAt) : '',
     });

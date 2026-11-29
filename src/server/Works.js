@@ -11,6 +11,13 @@ function fileOrLink_(p, path, visibility) {
   return url ? { url: url, fileId: '' } : null;
 }
 
+/** เปลี่ยนการมองเห็นแล้ว แชร์ไฟล์ที่ระบบอัปโหลดไว้ใหม่ให้ตรงกัน */
+function resyncSharing_(cur, row) {
+  if (cur.fileId && cur.visibility !== row.visibility) {
+    try { applySharing(cur.fileId, row.visibility); } catch (e) { console.warn('resyncSharing_: ' + e.message); }
+  }
+}
+
 function matchesTokens_(text, q) {
   var hay = normText_(text);
   return normText_(q).split(' ').filter(String).every(function (t) { return hay.indexOf(t) >= 0; });
@@ -19,7 +26,7 @@ function matchesTokens_(text, q) {
 /* ---------- ผลงาน ---------- */
 function workView_(user, w, names) {
   return Object.assign({}, w, {
-    owner: emailFor_(user, w.owner), ownerKey: staffKey_(w.owner), ownerName: names[normEmail_(w.owner)] || 'ครูกลุ่มสาระคณิตศาสตร์',
+    owner: emailFor_(user, w.owner), ownerKey: staffKey_(w.owner), ownerName: displayName_(user, names, w.owner),
     fileId: user.isTeacher ? w.fileId : '', canEdit: canEdit(user, w), createdAt: w.createdAt ? toIsoDate(w.createdAt) : '',
   });
 }
@@ -49,6 +56,7 @@ function apiSaveWork(user, p) {
   var src = fileOrLink_(p, ['ผลงานครู', user.name], row.visibility);
   if (src) Object.assign(row, src);
   else if (!cur) throw new Error('กรุณาแนบไฟล์หรือใส่ลิงก์');
+  else resyncSharing_(cur, row);
   var r = cur ? dbUpdate('WORKS', cur.id, row) : dbInsert('WORKS', Object.assign(row, { owner: user.email, createdAt: new Date() }));
   logAction(user, cur ? 'update' : 'create', 'WORKS', r.id);
   return workView_(user, r, userNames_());
@@ -67,9 +75,10 @@ function emailList_(v) {
   return list.map(normEmail_).filter(String);
 }
 
-function checkTeachers_(emails, label) {
+function checkTeachers_(emails, label, already) {
   var dept = {};
   departmentUsers_().forEach(function (u) { dept[normEmail_(u.email)] = true; });
+  (already || []).forEach(function (e) { dept[e] = true; }); // ครูที่ย้ายออกแล้วแต่อยู่ในรางวัลเดิม
   emails.forEach(function (e) { if (!dept[e]) throw new Error(label + 'ต้องเป็นครูในกลุ่มสาระ'); });
   return emails;
 }
@@ -82,7 +91,7 @@ function awardView_(user, a, names) {
     date: date, year: date ? academicYearOf(parseIsoDate(date)) : '',
     recipientList: String(a.recipients || '').split(/[,\n]/).map(function (s) { return s.trim(); }).filter(String),
     advisors: user.isTeacher ? advisors : [], advisorKeys: advisors.map(staffKey_),
-    advisorNames: advisors.map(function (e) { return names[e] || e; }),
+    advisorNames: advisors.map(function (e) { return displayName_(user, names, e); }),
     recipientEmails: user.isTeacher ? recips : [], recipientKeys: recips.map(staffKey_),
     createdBy: emailFor_(user, a.createdBy), fileId: user.isTeacher ? a.fileId : '',
     canEdit: canEdit(user, a, 'createdBy'), createdAt: a.createdAt ? toIsoDate(a.createdAt) : '',
@@ -113,13 +122,14 @@ function apiSaveAward(user, p) {
     level: requireIn_(p.level, CONFIG.LISTS.AWARD_LEVELS, 'กรุณาเลือกระดับรางวัล'),
     recipientType: requireIn_(p.recipientType, CONFIG.LISTS.RECIPIENT_TYPES, 'กรุณาเลือกประเภทผู้ได้รับ'),
     recipients: requireText_(p.recipients, 'กรุณากรอกชื่อผู้ได้รับ'),
-    recipientEmails: checkTeachers_(emailList_(p.recipientEmails), 'ครูผู้ได้รับ').join(','),
+    recipientEmails: checkTeachers_(emailList_(p.recipientEmails), 'ครูผู้ได้รับ', cur ? emailList_(cur.recipientEmails) : []).join(','),
     grade: String(p.grade || '').trim(),
-    advisors: checkTeachers_(emailList_(p.advisors), 'ครูที่ปรึกษา').join(','),
+    advisors: checkTeachers_(emailList_(p.advisors), 'ครูที่ปรึกษา', cur ? emailList_(cur.advisors) : []).join(','),
     date: date, visibility: cleanVisibility_(p.visibility),
   };
   var src = fileOrLink_(p, ['รางวัล', String(academicYearOf(date))], row.visibility);
   if (src) Object.assign(row, src);
+  else if (cur) resyncSharing_(cur, row);
   var r = cur ? dbUpdate('AWARDS', cur.id, row) : dbInsert('AWARDS', Object.assign(row, { createdBy: user.email, createdAt: new Date() }));
   logAction(user, cur ? 'update' : 'create', 'AWARDS', r.id);
   return awardView_(user, r, userNames_());

@@ -84,6 +84,8 @@ registerPage('awards', {
     var list = h('div', { class: 'grid grid-2' });
     root.appendChild(filters);
     root.appendChild(list);
+    if (p.q) root.insertBefore(h('div', { class: 'notice', style: { margin: '10px 0' } }, 'ผลการค้นหา "' + p.q + '" · ',
+      h('button', { class: 'link-btn', type: 'button', onclick: function () { ctx.go('awards'); } }, 'ล้างการค้นหา ✕')), list);
     var years = [];
     function load() {
       clear(list).appendChild(loading());
