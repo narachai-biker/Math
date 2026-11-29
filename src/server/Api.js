@@ -39,6 +39,7 @@ function apiBootstrap(user) {
       calendarId: getSetting('CALENDAR_ID'),
       currentYear: Number(getSetting('CURRENT_ACADEMIC_YEAR')) || academicYearOf(new Date()),
     },
+    inboxNew: isHead(user) ? countNewMessages_() : undefined,
     categories: dbList('DOC_CATEGORIES').sort(function (a, b) { return Number(a.order) - Number(b.order); })
       .map(function (c) { return String(c.name); }),
   };
@@ -49,7 +50,10 @@ function apiMyItems(user) {
   var trainings = apiListTrainings(user, {}).items.filter(function (t) {
     return t.participants.some(function (p) { return p.email === user.email; });
   });
-  return { docs: searchDocuments(docs, {}), trainings: trainings };
+  var activities = dbList('PLAN_ACTIVITIES').filter(function (a) { return emailList_(a.responsible).indexOf(user.email) >= 0; })
+    .map(function (a) { return activityView_(user, a, userNames_()); })
+    .sort(function (a, b) { return b.fiscalYear - a.fiscalYear || String(a.code).localeCompare(String(b.code)); });
+  return { docs: searchDocuments(docs, {}), trainings: trainings, activities: activities };
 }
 
 function apiOpenFile(user, p) {
@@ -123,6 +127,14 @@ var ROUTES = {
   'plan.copy': { auth: 'teacher', fn: function (u, p) { return apiCopyPlan(u, p); } },
   'plan.doc': { auth: 'teacher', fn: function (u, p) { return apiAddActivityDoc(u, p); } },
   'plan.summary': { auth: 'teacher', fn: function (u, p) { return apiSetActivitySummary(u, p); } },
+  'contact.info': { auth: 'public', fn: function (u) { return apiContactInfo(u); } },
+  'contact.submit': { auth: 'public', fn: function (u, p) { return apiSubmitContact(u, p); } },
+  'inbox.list': { auth: 'teacher', fn: function (u, p) { return apiInbox(u, p); } },
+  'inbox.answer': { auth: 'teacher', fn: function (u, p) { return apiAnswerMessage(u, p); } },
+  'inbox.delete': { auth: 'teacher', fn: function (u, p) { return apiDeleteMessage(u, p); } },
+  'stats.get': { auth: 'admin', fn: function (u, p) { return apiStats(u, p); } },
+  'report.get': { auth: 'teacher', fn: function (u, p) { return apiAnnualReport(u, p); } },
+  'report.export': { auth: 'teacher', fn: function (u, p) { return apiExportReport(u, p); } },
   'my.items': { auth: 'teacher', fn: function (u) { return apiMyItems(u); } },
   'file.open': { auth: 'public', fn: function (u, p) { return apiOpenFile(u, p); } },
 };

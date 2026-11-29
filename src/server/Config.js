@@ -107,6 +107,15 @@ var CONFIG = {
         ['responsible', 'ผู้รับผิดชอบ'], ['responsibleText', 'ผู้รับผิดชอบ (ชื่อ)'], ['status', 'สถานะ'], ['folderId', 'ID โฟลเดอร์'],
         ['summaryUrl', 'สรุปกิจกรรม'], ['summaryFileId', 'สรุป fileId'], ['summaryAt', 'วันที่ส่งสรุป']],
     },
+    MESSAGES: {
+      sheet: 'ข้อความติดต่อ',
+      fields: [['id', 'id'], ['name', 'ชื่อ'], ['contact', 'ติดต่อกลับ'], ['topic', 'เรื่อง'], ['message', 'ข้อความ'], ['status', 'สถานะ'],
+        ['answer', 'คำตอบ'], ['showInFaq', 'แสดงใน FAQ'], ['answeredBy', 'ผู้ตอบ'], ['createdAt', 'วันที่'], ['answeredAt', 'วันที่ตอบ']],
+    },
+    CONTACTS: {
+      sheet: 'ผู้รับผิดชอบงาน',
+      fields: [['topic', 'เรื่อง'], ['email', 'อีเมล'], ['order', 'ลำดับ']],
+    },
     STAFF: {
       sheet: 'บุคลากร',
       fields: [['email', 'อีเมล'], ['name', 'ชื่อ'], ['photoFileId', 'รูป fileId'], ['photoUrl', 'รูป'], ['position', 'ตำแหน่ง'],

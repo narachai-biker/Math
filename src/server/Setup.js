@@ -3,7 +3,7 @@
  * setup() เรียกซ้ำได้ ไม่สร้างของซ้ำ
  */
 var NON_TEXT_FIELDS = ['createdAt', 'startDate', 'endDate', 'at', 'date', 'seq', 'hours', 'count', 'order',
-  'year', 'term', 'room', 'updatedAt', 'pinned', 'pinnedUntil', 'beYear', 'no', 'fiscalYear', 'budget', 'summaryAt'].concat(CONFIG.GRADE_KEYS);
+  'year', 'term', 'room', 'updatedAt', 'pinned', 'pinnedUntil', 'beYear', 'no', 'fiscalYear', 'budget', 'summaryAt', 'answeredAt', 'showInFaq'].concat(CONFIG.GRADE_KEYS);
 
 function ensureTab_(ss, table) {
   var headers = table.fields.map(function (f) { return f[1]; });
