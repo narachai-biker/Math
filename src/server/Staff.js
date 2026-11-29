@@ -75,7 +75,12 @@ function apiStaffProfile(user, p) {
     return t.participants.some(function (pp) { return pp.key === person.key; });
   });
   var docs = decorateDocs_(user, filterVisible(user, dbList('DOCS').filter(function (d) { return normEmail_(d.owner) === email; })));
-  return { person: person, trainings: trainings, docs: searchDocuments(docs, {}).map(function (d) { return publicDoc_(user, d); }) };
+  var works = apiListWorks(user, {}).filter(function (w) { return w.ownerKey === person.key; });
+  var awards = apiListAwards(user, {}).filter(function (a) {
+    return a.advisorKeys.indexOf(person.key) >= 0 || a.recipientKeys.indexOf(person.key) >= 0;
+  });
+  return { person: person, trainings: trainings, docs: searchDocuments(docs, {}).map(function (d) { return publicDoc_(user, d); }),
+    works: works, awards: awards };
 }
 
 function apiSaveProfile(user, p) {

@@ -67,6 +67,27 @@ var CONFIG = {
         ['time', 'เวลา'], ['place', 'สถานที่'], ['detail', 'รายละเอียด'], ['visibility', 'การมองเห็น'],
         ['createdBy', 'ผู้สร้าง'], ['createdAt', 'วันที่บันทึก']],
     },
+    ALBUMS: {
+      sheet: 'แกลเลอรี',
+      fields: [['id', 'id'], ['title', 'ชื่ออัลบั้ม'], ['date', 'วันที่'], ['description', 'คำอธิบาย'], ['folderId', 'ID โฟลเดอร์'],
+        ['videos', 'วิดีโอ'], ['visibility', 'การมองเห็น'], ['createdBy', 'ผู้สร้าง'], ['createdAt', 'วันที่บันทึก']],
+    },
+    WORKS: {
+      sheet: 'ผลงาน',
+      fields: [['id', 'id'], ['title', 'ชื่อผลงาน'], ['type', 'ประเภท'], ['description', 'คำอธิบาย'], ['year', 'ปีการศึกษา'],
+        ['url', 'ลิงก์'], ['fileId', 'fileId'], ['owner', 'เจ้าของ'], ['visibility', 'การมองเห็น'], ['createdAt', 'วันที่']],
+    },
+    AWARDS: {
+      sheet: 'รางวัล',
+      fields: [['id', 'id'], ['title', 'ชื่อรางวัล'], ['competition', 'รายการแข่งขัน'], ['organizer', 'ผู้จัด'], ['level', 'ระดับ'],
+        ['recipientType', 'ประเภทผู้ได้รับ'], ['recipients', 'ผู้ได้รับ'], ['recipientEmails', 'อีเมลครูผู้ได้รับ'], ['grade', 'ชั้น'],
+        ['advisors', 'ครูที่ปรึกษา'], ['date', 'วันที่'], ['url', 'ลิงก์'], ['fileId', 'fileId'], ['visibility', 'การมองเห็น'],
+        ['createdBy', 'ผู้บันทึก'], ['createdAt', 'วันที่บันทึก']],
+    },
+    LINKS: {
+      sheet: 'ลิงก์',
+      fields: [['name', 'ชื่อ'], ['icon', 'ไอคอน'], ['url', 'URL'], ['order', 'ลำดับ'], ['visibility', 'การมองเห็น']],
+    },
     STAFF: {
       sheet: 'บุคลากร',
       fields: [['email', 'อีเมล'], ['name', 'ชื่อ'], ['photoFileId', 'รูป fileId'], ['photoUrl', 'รูป'], ['position', 'ตำแหน่ง'],
