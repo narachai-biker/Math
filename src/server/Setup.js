@@ -19,6 +19,39 @@ function ensureTab_(ss, table) {
   return sheet;
 }
 
+/** ช่อง "บทบาท" ในแท็บผู้ใช้ เป็นดรอปดาวน์ ครู/แอดมิน (พิมพ์คำอื่นไม่ได้) */
+function roleDropdown_(ss) {
+  var t = CONFIG.TABLES.USERS;
+  var col = t.fields.map(function (f) { return f[0]; }).indexOf('role') + 1;
+  var sheet = ss.getSheetByName(t.sheet);
+  var rule = SpreadsheetApp.newDataValidation()
+    .requireValueInList([CONFIG.ROLE.TEACHER, CONFIG.ROLE.ADMIN], true)
+    .setAllowInvalid(false)
+    .setHelpText('เลือก ครู หรือ แอดมิน')
+    .build();
+  sheet.getRange(2, col, Math.max(sheet.getMaxRows() - 1, 1), 1).setDataValidation(rule);
+}
+
+/** ล้างแคชทุกตาราง: หน้าเว็บเห็นข้อมูลล่าสุดทันที */
+function clearAllCaches() {
+  CacheService.getScriptCache().removeAll(Object.keys(CONFIG.TABLES).map(cacheKey_));
+}
+
+/** Simple trigger: แก้ข้อมูลในชีตเองแล้วล้างแคชของแท็บนั้นทันที */
+function onEdit(e) {
+  try {
+    var name = e && e.range && e.range.getSheet().getName();
+    Object.keys(CONFIG.TABLES).forEach(function (k) {
+      if (CONFIG.TABLES[k].sheet === name) dbInvalidate(k);
+    });
+  } catch (err) { /* ห้ามทำให้การแก้ชีตสะดุด */ }
+}
+
+function menuRefreshWeb() {
+  clearAllCaches();
+  SpreadsheetApp.getUi().alert('อัปเดตหน้าเว็บแล้ว', 'รีเฟรชหน้าเว็บเพื่อดูข้อมูลล่าสุด', SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
 function removeDefaultSheet_(ss) {
   ['Sheet1', 'ชีต1', 'แผ่นงาน1'].forEach(function (n) {
     var s = ss.getSheetByName(n);
@@ -31,7 +64,8 @@ function setup() {
   var T = CONFIG.TABLES;
   Object.keys(T).forEach(function (k) { ensureTab_(ss, T[k]); });
   removeDefaultSheet_(ss);
-  CacheService.getScriptCache().removeAll(Object.keys(T).map(cacheKey_));
+  roleDropdown_(ss);
+  clearAllCaches();
 
   CONFIG.SETTING_KEYS.forEach(function (k) {
     if (!dbList('SETTINGS').some(function (s) { return s.key === k; })) setSetting(k, '');
@@ -50,6 +84,7 @@ function setup() {
 
 var MENU_ITEMS = [
   ['ตั้งค่าครั้งแรก', 'setup'],
+  ['อัปเดตหน้าเว็บทันที (หลังแก้ข้อมูลในชีต)', 'menuRefreshWeb'],
   ['นำเข้าเอกสารจากโฟลเดอร์…', 'menuImportDocs'],
   ['นำเข้าโฟลเดอร์เกียรติบัตรเดิม…', 'menuImportTrainings'],
 ];

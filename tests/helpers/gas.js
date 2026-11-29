@@ -54,6 +54,7 @@ class FakeRange {
     return this;
   }
   setFontWeight() { return this; }
+  setDataValidation(rule) { this.sheet.validations = this.sheet.validations || []; this.sheet.validations.push([this.col, rule]); return this; }
   setNumberFormat(f) { this.sheet.formats = this.sheet.formats || []; this.sheet.formats.push([this.col, f]); return this; }
   setBackground() { return this; }
 }
@@ -244,6 +245,12 @@ function loadServer(opts = {}) {
         return s;
       },
       getUi: () => ui,
+      newDataValidation: () => {
+        const rule = { values: null, allowInvalid: true };
+        const b = { requireValueInList: (v) => { rule.values = v; return b; }, setAllowInvalid: (x) => { rule.allowInvalid = x; return b; },
+          setHelpText: () => b, build: () => rule };
+        return b;
+      },
       flush: () => {},
     },
     DriveApp: drive.DriveApp,
