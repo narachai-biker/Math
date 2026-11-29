@@ -64,8 +64,14 @@ function decorateDocs_(user, docs) {
   });
 }
 
+/** บุคคลทั่วไป: แทนอีเมลเจ้าของด้วยคีย์ทึบ และไม่ส่ง fileId */
+function publicDoc_(user, d) {
+  if (user.isTeacher) return d;
+  return Object.assign({}, d, { owner: staffKey_(d.owner), fileId: '' });
+}
+
 function apiListDocuments(user, p) {
-  var visible = decorateDocs_(user, filterVisible(user, dbList('DOCS')));
+  var visible = decorateDocs_(user, filterVisible(user, dbList('DOCS'))).map(function (d) { return publicDoc_(user, d); });
   var items = searchDocuments(visible, p, openCounts());
   return { items: items, facets: docFacets(visible), total: visible.length };
 }

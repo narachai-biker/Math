@@ -1,7 +1,7 @@
 /* คลังเอกสาร (การ์ดเอกสารและการเปิดไฟล์ใช้ร่วมกับหน้าอื่น) */
-function openFile(kind, id, email) {
+function openFile(kind, id, who) {
   var win = window.open('', '_blank');
-  return callApi('file.open', { kind: kind, id: id, email: email }).then(function (r) {
+  return callApi('file.open', { kind: kind, id: id, key: who || undefined }).then(function (r) {
     if (!/^https?:\/\//i.test(r.url)) throw new Error('ลิงก์ไม่ถูกต้อง');
     if (win) win.location.href = r.url; else window.open(r.url, '_blank');
   }).catch(function (e) {

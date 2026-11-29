@@ -35,7 +35,7 @@ function filterGradeRows(rows, f) {
   f = f || {};
   return rows.filter(function (r) {
     if (isActiveFilter_(f.level) && levelOf(r.grade) !== f.level) return false;
-    if (isActiveFilter_(f.subject) && String(r.subjectCode) !== String(f.subject)) return false;
+    if (isActiveFilter_(f.subject) && String(r.subjectCode).trim().toUpperCase() !== String(f.subject).trim().toUpperCase()) return false;
     return FILTER_KEYS.every(function (k) {
       return !isActiveFilter_(f[k]) || String(r[k]) === String(f[k]);
     });

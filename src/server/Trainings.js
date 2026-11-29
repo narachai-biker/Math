@@ -69,9 +69,10 @@ function apiListTrainings(user, p) {
       createdAt: t.createdAt ? toIsoDate(t.createdAt) : '',
       canEdit: canEdit(user, t, 'createdBy'),
       participants: people.filter(function (pp) { return String(pp.trainingId) === String(t.id); }).map(function (pp) {
-        return { email: normEmail_(pp.email), name: pp.name, url: canView(user, pp) && pp.url ? pp.url : null };
+        return { email: user.isTeacher ? normEmail_(pp.email) : '', key: staffKey_(pp.email), name: pp.name,
+          url: canView(user, pp) && pp.url ? pp.url : null };
       }),
-    });
+    }, user.isTeacher ? {} : { createdBy: '', folderId: '' });
   });
   var out = { items: items, years: years, yearType: yearType };
   if (user.isTeacher) {

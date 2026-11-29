@@ -37,7 +37,7 @@ function personView_(user, u, prof) {
   return {
     key: staffKey_(email),
     email: seeAll || truthy_(prof.showEmail) ? email : '',
-    name: String(prof.name || u.name || email),
+    name: String(prof.name || u.name || (seeAll ? email : 'ครูกลุ่มสาระคณิตศาสตร์')),
     photoUrl: prof.photoUrl || '',
     position: prof.position || '',
     deptRole: prof.deptRole || '',
@@ -72,10 +72,10 @@ function apiStaffProfile(user, p) {
   var email = normEmail_(u.email);
   var person = personView_(user, u, profileOf_(email));
   var trainings = apiListTrainings(user, {}).items.filter(function (t) {
-    return t.participants.some(function (pp) { return pp.email === email; });
+    return t.participants.some(function (pp) { return pp.key === person.key; });
   });
   var docs = decorateDocs_(user, filterVisible(user, dbList('DOCS').filter(function (d) { return normEmail_(d.owner) === email; })));
-  return { person: person, trainings: trainings, docs: searchDocuments(docs, {}) };
+  return { person: person, trainings: trainings, docs: searchDocuments(docs, {}).map(function (d) { return publicDoc_(user, d); }) };
 }
 
 function apiSaveProfile(user, p) {
@@ -84,10 +84,13 @@ function apiSaveProfile(user, p) {
   var u = departmentUsers_().filter(function (x) { return normEmail_(x.email) === email; })[0];
   if (!u) throw new Error('ไม่พบครูในแท็บ "ผู้ใช้"');
   if (p.photo) validateUpload(p.photo);
-  var current = profileOf_(email) || { email: email };
+  var current = dbListFresh('STAFF').filter(function (s) { return normEmail_(s.email) === email; })[0] || { email: email };
   var next = Object.assign({}, current, { email: email });
   PROFILE_TEXT_FIELDS.forEach(function (k) { if (p[k] !== undefined) next[k] = String(p[k]).trim(); });
-  if (p.name !== undefined && String(p.name).trim()) next.name = String(p.name).trim();
+  if (p.name !== undefined) {
+    var nm = String(p.name).trim();
+    next.name = nm && nm !== String(u.name || '').trim() ? nm : ''; // ว่าง = ใช้ชื่อจากแท็บ ผู้ใช้
+  }
   ['showEmail', 'showPhone', 'showLine'].forEach(function (k) { if (p[k] !== undefined) next[k] = truthy_(p[k]); });
   if (p.order !== undefined && user.isAdmin) next.order = p.order === '' ? '' : Number(p.order);
   var oldPhoto = '';

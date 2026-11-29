@@ -65,7 +65,7 @@ function withLock(fn) {
     return fn();
   } finally {
     LOCK_DEPTH_ = 0;
-    lock.releaseLock();
+    try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); } // เขียนลงชีตจริงก่อนปล่อยล็อก
   }
 }
 
@@ -106,6 +106,11 @@ function cacheDecode_(text) {
 
 function dbInvalidate(tableKey) {
   CacheService.getScriptCache().remove(cacheKey_(tableKey));
+}
+
+/** อ่านจากชีตโดยตรง (ไม่ใช้แคช) ใช้ภายในล็อกเมื่อต้องการข้อมูลล่าสุดแน่นอน */
+function dbListFresh(tableKey) {
+  return rowsToObjects(dbSheet_(tableKey).getDataRange().getValues(), table_(tableKey).fields);
 }
 
 function dbList(tableKey) {

@@ -32,7 +32,7 @@ function cleanHeader_(p) {
   if (!(year >= 2500 && year <= 2700)) throw new Error('กรุณากรอกปีการศึกษา (พ.ศ.)');
   var term = Number(p.term);
   if (term !== 1 && term !== 2) throw new Error('กรุณาเลือกภาคเรียน 1 หรือ 2');
-  var code = String(p.subjectCode || '').trim();
+  var code = String(p.subjectCode || '').trim().toUpperCase();
   if (!code) throw new Error('กรุณากรอกรหัสวิชา');
   var name = String(p.subjectName || '').trim();
   if (!name) throw new Error('กรุณากรอกชื่อวิชา');
@@ -55,12 +55,14 @@ function apiSaveGradeEntry(user, p) {
     var room = cleanRoom_(r.room);
     if (seen[room]) throw new Error('ห้อง ' + room + ' ซ้ำในแบบฟอร์ม');
     seen[room] = true;
-    return Object.assign({}, head, { room: room }, cleanCounts_(r, 'ห้อง ' + room + ': '),
+    var counts = cleanCounts_(r, 'ห้อง ' + room + ': ');
+    if (!sumKeys_(counts, CONFIG.GRADE_KEYS)) throw new Error('ห้อง ' + room + ': ยังไม่ได้กรอกจำนวนนักเรียน');
+    return Object.assign({}, head, { room: room }, counts,
       { enteredBy: user.email, createdAt: new Date(), updatedAt: '' });
   });
   return withLock(function () {
     var existing = {};
-    dbList('GRADES').forEach(function (r) { existing[gradeKey_(r)] = r; });
+    dbListFresh('GRADES').forEach(function (r) { existing[gradeKey_(r)] = r; });
     rows.forEach(function (r) {
       var hit = existing[gradeKey_(r)];
       if (hit) throw duplicateError_(r, hit);
@@ -72,7 +74,7 @@ function apiSaveGradeEntry(user, p) {
 }
 
 function findGradeRow_(id) {
-  var r = dbList('GRADES').filter(function (x) { return String(x.id) === String(id); })[0];
+  var r = dbListFresh('GRADES').filter(function (x) { return String(x.id) === String(id); })[0];
   if (!r) throw new Error('ไม่พบรายการ');
   return r;
 }
@@ -83,8 +85,10 @@ function apiUpdateGradeEntry(user, p) {
     if (!canEdit(user, cur, 'enteredBy')) throw new Error('ไม่มีสิทธิ์แก้ไขรายการนี้');
     var merged = Object.assign({}, cur, p);
     var head = cleanHeader_(merged);
-    var next = Object.assign(head, { room: cleanRoom_(merged.room) }, cleanCounts_(merged, ''), { updatedAt: new Date() });
-    var clash = dbList('GRADES').filter(function (x) {
+    var counts = cleanCounts_(merged, '');
+    if (!sumKeys_(counts, CONFIG.GRADE_KEYS)) throw new Error('ยังไม่ได้กรอกจำนวนนักเรียน');
+    var next = Object.assign(head, { room: cleanRoom_(merged.room) }, counts, { updatedAt: new Date() });
+    var clash = dbListFresh('GRADES').filter(function (x) {
       return String(x.id) !== String(cur.id) && gradeKey_(x) === gradeKey_(next);
     })[0];
     if (clash) throw duplicateError_(next, clash);

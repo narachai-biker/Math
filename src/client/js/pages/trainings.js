@@ -13,7 +13,7 @@ function trainingCard(t, ctx) {
     h('div', { class: 'people', style: { marginTop: '8px' } }, t.participants.map(function (p) {
       var inner = [h('span', { class: 'avatar' }, initials(p.name)), p.name];
       return h('span', { class: 'person' }, p.url
-        ? h('a', { href: '#', title: 'เปิดเกียรติบัตร', onclick: function (e) { e.preventDefault(); openFile('cert', t.id, p.email); } }, inner, ' 📎')
+        ? h('a', { href: '#', title: 'เปิดเกียรติบัตร', onclick: function (e) { e.preventDefault(); openFile('cert', t.id, p.key); } }, inner, ' 📎')
         : inner);
     })));
 }

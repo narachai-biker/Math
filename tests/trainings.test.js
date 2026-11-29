@@ -118,9 +118,9 @@ test('public list hides staff-only certificate links', () => {
   S.apiJoinTraining(as(S, 'b@smschool.ac.th'), { trainingId: t.id, visibility: 'สาธารณะ', upload: pdf() });
   const pub = S.apiListTrainings(as(S, ''), {});
   const ps = pub.items[0].participants;
-  assert.equal(ps.find((p) => p.email === 'a@smschool.ac.th').url, null);
-  assert.ok(ps.find((p) => p.email === 'b@smschool.ac.th').url);
-  assert.equal(ps.find((p) => p.email === 'b@smschool.ac.th').name, 'ครู B');
+  assert.equal(ps.find((p) => p.name === 'ครู A').url, null);
+  assert.ok(ps.find((p) => p.name === 'ครู B').url);
+  assert.ok(ps.every((p) => p.email === '' && p.key));
   assert.equal(pub.summary, undefined);
   const teacher = S.apiListTrainings(as(S, 'a@smschool.ac.th'), { yearType: 'academic', year: 2568 });
   assert.equal(teacher.summary.length, 2);

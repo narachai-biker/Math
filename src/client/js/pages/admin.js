@@ -1,4 +1,4 @@
-/* หน้าผู้ดูแล: ตรวจข้อมูลผลสัมฤทธิ์ และวิธีใช้เมนูนำเข้าใน Google Sheet */
+/* หน้าผู้ดูแล: วิธีใช้เมนูใน Google Sheet และทางลัดไปหน้าผลสัมฤทธิ์ */
 registerPage('admin', {
   render: function (root, ctx) {
     root.appendChild(h('div', { class: 'page-title' }, h('h1', null, 'ผู้ดูแลระบบ')));

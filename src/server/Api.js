@@ -46,7 +46,8 @@ function apiOpenFile(user, p) {
   var url = null;
   if (p.kind === 'cert') {
     var pp = dbList('TRAINING_PEOPLE').filter(function (x) {
-      return String(x.trainingId) === String(p.id) && normEmail_(x.email) === normEmail_(p.email);
+      if (String(x.trainingId) !== String(p.id)) return false;
+      return p.key ? staffKey_(x.email) === p.key : normEmail_(x.email) === normEmail_(p.email);
     })[0];
     if (pp && canView(user, pp)) url = pp.url;
   } else {
